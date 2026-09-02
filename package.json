@@ -1,0 +1,21 @@
+{
+  "name": "maw-alife-addon-docs",
+  "version": "1.0.0",
+  "description": "Documentation site for The Four Primitives and Weapons addons sample",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs",
+    "create-addon": "node scripts/create-addon.mjs",
+    "create-weapon": "node scripts/run-command.mjs create-weapon",
+    "create-weapon:offline": "node scripts/run-command.mjs create-weapon --offline"
+  },
+  "devDependencies": {
+    "vitepress": "next"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

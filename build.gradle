@@ -1,0 +1,183 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '[6.0,6.2)', changing: true
+    }
+}
+apply plugin: 'net.minecraftforge.gradle'
+apply plugin: 'eclipse'
+
+// =====================================================================
+// アドオン情報 — ここを編集してください
+// =====================================================================
+version = '1.0.0'
+group   = 'com.example.mawalife'          // 自分のグループIDに変更
+archivesBaseName = 'maw-alife-addon'     // JARファイル名
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+// =====================================================================
+// バージョン定義
+//
+// バージョン値は本体MOD「The four primitives and Weapons」の
+// build.gradle / mcreator.gradle に合わせてあります。本体MODの
+// 前提modバージョンを変更したらここも揃えてください。
+// =====================================================================
+def mc_version    = '1.20.1'
+def forge_version = '1.20.1-47.1.0'
+
+// 本体MOD (libs/local/... に配置するjarの artifact 名とバージョン)
+//   ファイル名は ${maw_artifact}-${maw_version}.jar になる。
+//   例: the_four_primitives_and_weapons-1.20.1-test.jar
+def maw_artifact      = 'the_four_primitives_and_weapons'
+def maw_version       = '1.20.1-test'
+
+// =====================================================================
+// 本体MOD jar の自動取り込み
+//   ↓のパスに本体MODのソースプロジェクトがあれば、
+//   そこの build/libs/ から最新jarを自動で libs/local/ にコピーする。
+//   コピー先ファイル名は maw_artifact + maw_version で固定。
+//   他環境では gradle.properties に
+//     mawSourceProject=/path/to/The-four-primitives-and-Weapons
+//   で上書き可能。プロジェクトが見つからなければ静かにスキップ。
+// =====================================================================
+def mawSourceProject = project.findProperty('mawSourceProject')
+        ?: "${System.getProperty('user.home')}/The-four-primitives-and-Weapons"
+def mawDestDir = file("libs/local/${maw_artifact}/${maw_version}")
+def mawDestFile = new File(mawDestDir, "${maw_artifact}-${maw_version}.jar")
+def mawSourceJarDir = file("${mawSourceProject}/build/libs")
+if (mawSourceJarDir.exists()) {
+    def latestJar = mawSourceJarDir.listFiles()
+            .findAll { it.name.endsWith('.jar')
+                       && !it.name.contains('-sources')
+                       && !it.name.contains('-dev')
+                       && !it.name.contains('-javadoc') }
+            .max { it.lastModified() }
+    // バージョン名や更新日時が同じ（またはコピー先の方が新しい）場合でも、
+    // 本体側で再ビルドされた内容を確実に addon の開発環境へ反映する。
+    if (latestJar != null) {
+        mawDestDir.mkdirs()
+        mawDestFile.bytes = latestJar.bytes
+        println "[addon] 本体MOD jar を同期しました: ${latestJar.name} → ${mawDestFile.name}"
+    }
+} else {
+    if (!mawDestFile.exists()) {
+        logger.warn("[addon] 本体MOD ソース ${mawSourceProject} が見つからず、libs/local にもjarが無い。")
+        logger.warn("[addon] 本体MODを ${mawSourceProject} に置くか、libs/local/${maw_artifact}/${maw_version}/ に手動でjarを置いてください。")
+    }
+}
+
+// 前提MOD（本体MODと同じバージョンに揃える）
+def curios_version    = '5.10.0+1.20.1'
+def geckolib_version  = '4.7.3'
+def jei_version       = '15.20.0.129'
+
+minecraft {
+    mappings channel: 'official', version: mc_version
+
+    // ----- dev実行時の mixin refmap remap 設定 -----
+    // 本体MOD「The four primitives and Weapons」の build.gradle と同じ設定。
+    // CurseMaven / TheIllusiveC4 maven の jar の refmap は SRG 名で書かれて
+    // いるため、official mapping の dev 環境ではそのままだと mixin が
+    // ターゲットを見つけられず Curios / Farmer's Delight などがクラッシュする。
+    // mixin.env.remapRefMap=true で runtime に SRG→official 変換を行わせる。
+    def commonProps = [
+        'forge.logging.markers'         : 'REGISTRIES',
+        'forge.logging.console.level'   : 'debug',
+        'mixin.env.remapRefMap'         : 'true',
+        'mixin.env.refMapRemappingFile' : "${projectDir}/build/createSrgToMcp/output.srg".toString()
+    ]
+
+    runs {
+        client {
+            workingDirectory project.file('run')
+            commonProps.each { k, v -> property k, v }
+        }
+        server {
+            workingDirectory project.file('run')
+            commonProps.each { k, v -> property k, v }
+        }
+    }
+}
+
+repositories {
+    // libs/ をローカルMavenリポジトリとして扱う（fg.deobf 用）
+    //   ファイル配置: libs/local/<group>/<name>/<version>/<name>-<version>.jar
+    //   例: libs/local/the_four_primitives_and_weapons/1.20.1-test/the_four_primitives_and_weapons-1.20.1-test.jar
+    maven {
+        url = file('libs').toURI()
+        metadataSources { artifact() }
+    }
+
+    // Curios — TheIllusiveC4 公式 Maven (本体MOD準拠)
+    maven { url 'https://maven.theillusivec4.top/' }
+
+    // GeckoLib — Cloudsmith Maven (本体MOD準拠)
+    maven { url 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' }
+
+    // JEI — Progwml6 Maven (本体MOD準拠)
+    maven {
+        name = 'Progwml6 maven'
+        url  = 'https://dvs1.progwml6.com/files/maven/'
+    }
+    // JEI fallback (本体MOD準拠)
+    maven {
+        name = 'ModMaven'
+        url  = 'https://modmaven.dev'
+    }
+
+    // CurseMaven — Farmer's Delight など、CurseForge 公開 mod を使う場合
+    maven {
+        url 'https://www.cursemaven.com'
+        content { includeGroup 'curse.maven' }
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${forge_version}"
+
+    // =====================================================================
+    // 本体 (The four primitives and Weapons)
+    //   implementation で宣言することで runClient/runServer のクラスパスに
+    //   含まれ、dev実行時に自動でロードされる。
+    // =====================================================================
+    implementation fg.deobf("local:${maw_artifact}:${maw_version}")
+
+    // =====================================================================
+    // Curios — 本体MODの任意依存（mods.toml の modId: curios_api）
+    //   :api 分類子はコンパイル用、フル版を runtimeOnly で dev runtime に乗せる。
+    // =====================================================================
+    compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}:api")
+    runtimeOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}")
+    // =====================================================================
+    // JEI — 本体MODの任意依存（レシピUI）
+    //   API はコンパイル用、forge本体は runtimeOnly。
+    // =====================================================================
+    compileOnly fg.deobf("mezz.jei:jei-1.20.1-common-api:${jei_version}")
+    compileOnly fg.deobf("mezz.jei:jei-1.20.1-forge-api:${jei_version}")
+    runtimeOnly fg.deobf("mezz.jei:jei-1.20.1-forge:${jei_version}")
+
+    // =====================================================================
+    // Farmer's Delight (オプション) — addon側で必要なら有効化
+    //   project id 398521。下行のコメントを外し、fileId を埋めると有効化。
+    //   CurseForge: https://www.curseforge.com/minecraft/mc-mods/farmers-delight/files
+    // =====================================================================
+    // runtimeOnly fg.deobf("curse.maven:farmers-delight-398521:8007609")
+}
+
+processResources {
+    inputs.property 'mc_version', mc_version
+    filesMatching('META-INF/mods.toml') {
+        expand 'mc_version': mc_version
+    }
+}
+
+// リソースとクラスを同じディレクトリに出力（モジュール競合回避）
+sourceSets.main.output.resourcesDir = sourceSets.main.java.classesDirectory
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

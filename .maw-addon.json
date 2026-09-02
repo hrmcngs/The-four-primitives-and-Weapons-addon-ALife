@@ -1,0 +1,8 @@
+{
+  "modId": "maw_alife_addon",
+  "javaPackage": "com.example.mawalife",
+  "commands": {
+    "repository": "hrmcngs/The-four-primitives-and-Weapons-addon-commands",
+    "ref": "main"
+  }
+}

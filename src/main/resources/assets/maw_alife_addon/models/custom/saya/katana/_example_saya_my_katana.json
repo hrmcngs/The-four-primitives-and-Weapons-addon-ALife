@@ -1,0 +1,28 @@
+{
+  "_comment": [
+    "★ ファイル名先頭の _ を外して使ってください (_ で始まると無視されます)。",
+    "",
+    "刀 (katana) 用の独自鞘モデル — 動的モデル選択方式。",
+    "BlockBench などで作った3Dモデルを",
+    "  assets/<your_mod>/models/custom/saya/katana/saya_xxx.json",
+    "に置くだけで、本体MOD の SayaDynamicModelEvents が起動時に",
+    "自動スキャン → ベイクして使えるようにする。",
+    "",
+    "【セットアップ手順】",
+    "  1. このファイル名 _example_saya_my_katana.json から _ を外し、",
+    "     好きな名前 (例: saya_my_katana.json) にリネーム。",
+    "  2. テクスチャを assets/<your_mod>/textures/item/saya/ などに置き、",
+    "     下の textures.layer0 をそのパスに書き換える。",
+    "  3. data/<your_mod>/maw_saya/saya.jsonc の \"katana\" セクションに",
+    "     アイテムIDとこのモデルパスを書く:",
+    "       \"<your_mod>:my_katana\":",
+    "         \"<your_mod>:custom/saya/katana/saya_my_katana\"",
+    "",
+    "custom_model_data は使わないので、いくつ追加しても他アドオンと衝突しません。",
+    "本体MOD の saya.json を上書きする必要もありません。"
+  ],
+  "parent": "item/handheld",
+  "textures": {
+    "layer0": "maw_alife_addon:item/saya/my_katana_saya"
+  }
+}

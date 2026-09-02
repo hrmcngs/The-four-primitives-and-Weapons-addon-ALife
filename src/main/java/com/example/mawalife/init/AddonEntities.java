@@ -1,0 +1,45 @@
+package com.example.mawalife.init;
+
+import com.example.mawalife.MawAlifeAddon;
+import com.example.mawalife.entity.WanderingSwordsmanEntity;
+
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+/**
+ * アドオンのエンティティ登録
+ *
+ * 新しいMobを追加する際は:
+ *   1. entity/ パッケージにエンティティクラスを作成する
+ *   2. このクラスに RegistryObject を追加する
+ *   3. registerAttributes() に createAttributes() を追加する
+ *   4. client/AddonEntityRenderers にレンダラーを登録する
+ *   5. AddonItems にスポーンエッグを追加し、lang / models を用意する
+ */
+@Mod.EventBusSubscriber(modid = MawAlifeAddon.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
+public class AddonEntities {
+
+    public static final DeferredRegister<EntityType<?>> REGISTRY =
+        DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MawAlifeAddon.MODID);
+
+    /** 放浪剣士 — 本体の A-Life AI (PlayerLikeAIGoal) で動く中立Mob */
+    public static final RegistryObject<EntityType<WanderingSwordsmanEntity>> WANDERING_SWORDSMAN =
+        REGISTRY.register("wandering_swordsman",
+            () -> EntityType.Builder.<WanderingSwordsmanEntity>of(WanderingSwordsmanEntity::new, MobCategory.CREATURE)
+                .setShouldReceiveVelocityUpdates(true)
+                .setTrackingRange(64)
+                .setUpdateInterval(3)
+                .sized(0.6f, 1.8f)
+                .build("wandering_swordsman"));
+
+    @SubscribeEvent
+    public static void registerAttributes(EntityAttributeCreationEvent event) {
+        event.put(WANDERING_SWORDSMAN.get(), WanderingSwordsmanEntity.createAttributes().build());
+    }
+}

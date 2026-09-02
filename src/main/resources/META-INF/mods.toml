@@ -1,0 +1,81 @@
+modLoader="javafml"
+loaderVersion="[43,)"
+license="MIT"
+
+[[mods]]
+modId="maw_alife_addon"
+version="1.0.0"
+displayName="MAW A-Life Addon"
+description='''
+The four primitives and Weapons のサンプルアドオンです。
+このファイルを参考にアドオンを作成してください。
+'''
+authors="hiromichi-ngs"
+
+# ===== 依存関係 =====
+# [[dependencies.XXX]] の XXX は「このアドオン自身の modId」を書く。
+# 本体MOD「The four primitives and Weapons」の modId は
+# the_four_primitives_and_weapons だが、このアドオンの modId は
+# maw_alife_addon なので混同注意。
+#
+# 各依存の modId は本体MOD「The four primitives and Weapons」の
+# mods.toml と同じものを使うこと（特に Curios は curios_api）。
+
+# Minecraft 本体
+[[dependencies.maw_alife_addon]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[${mc_version}]"
+    ordering="NONE"
+    side="BOTH"
+
+# Forge
+[[dependencies.maw_alife_addon]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+# 本体: The four primitives and Weapons（必須依存）
+# 本体が入っていない場合は Forge のmodローダー画面でエラー表示される。
+[[dependencies.maw_alife_addon]]
+    modId="the_four_primitives_and_weapons"
+    mandatory=true
+    versionRange="[1.0.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+# Curios API（任意依存）— 本体MODと同じく curios_api を参照。
+# アクセサリスロット連携が必要なアドオン機能を作るなら mandatory=true に。
+[[dependencies.maw_alife_addon]]
+    modId="curios_api"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+# GeckoLib（任意依存）— 本体MODのアニメーションで使われている。
+# addon側で GeckoLib を直接使うなら mandatory=true に。
+[[dependencies.maw_alife_addon]]
+    modId="geckolib"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+# JEI（任意依存）— 本体MODのレシピ表示で使われている。
+[[dependencies.maw_alife_addon]]
+    modId="jei"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+# Farmer's Delight（任意依存 — なくても動作する）
+[[dependencies.maw_alife_addon]]
+    modId="farmersdelight"
+    mandatory=false
+    versionRange="[1.0.0,)"
+    ordering="AFTER"
+    side="BOTH"
