@@ -102,6 +102,9 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
     private int ticksSinceTargetSeen;
     private int dodgeCooldown;
     private int guardCooldown;
+    private int dodgeMovementTicks;
+    private int combatStuckTicks;
+    @Nullable private Vec3 dodgeMovement;
 
     /** 見た目（0: 通常, 1: スリム）。-1 のあいだは未決定。 */
     private int isSlim = -1;
@@ -200,6 +203,12 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
 
         if (dodgeCooldown > 0) dodgeCooldown--;
         if (guardCooldown > 0) guardCooldown--;
+
+        // PlayerLikeAIGoal は回避直後の次tickにも経路移動を設定するため、
+        // setDeltaMovement だけでは横跳びが即座に打ち消されることがある。
+        // 短時間だけ回避速度を優先し、クライアントにも速度変更を同期する。
+        tickDodgeMovement();
+        tickCombatMovementFallback();
 
         tickTargetMemory();
         tickProjectileSense();
@@ -382,8 +391,11 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
 
     /** 視野角120°の判定（真後ろは見えない） */
     private boolean isInFieldOfView(Vec3 pos) {
-        Vec3 look = this.getViewVector(1.0f);
-        Vec3 dir = pos.subtract(this.getEyePosition()).normalize();
+        // 高低差を含めると、近距離の相手の足元が「背後」判定になってしまう。
+        // 回避方向の判定には水平視野を使う。
+        Vec3 look = this.getViewVector(1.0f).multiply(1, 0, 1).normalize();
+        Vec3 dir = pos.subtract(this.position()).multiply(1, 0, 1).normalize();
+        if (look.lengthSqr() < 0.001 || dir.lengthSqr() < 0.001) return true;
         return look.dot(dir) > FOV_COS;
     }
 
@@ -520,7 +532,7 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
             boolean frontal = isInFieldOfView(threatPos.add(0, direct.getBbHeight() * 0.5, 0));
 
             // --- 回避 ---
-            float dodgeChance = frontal ? 0.35f : 0.15f;
+            float dodgeChance = frontal ? 0.55f : 0.25f;
             if (dodgeCooldown <= 0 && this.onGround() && this.random.nextFloat() < dodgeChance) {
                 sidestep(threatPos);
                 dodgeCooldown = 40;
@@ -576,7 +588,12 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
             side = side.scale(-1);
         }
         Vec3 jump = side.scale(0.5).add(away.normalize().scale(0.15)).add(0, 0.32, 0);
-        this.setDeltaMovement(this.getDeltaMovement().add(jump.x, jump.y, jump.z));
+        this.getNavigation().stop();
+        this.dodgeMovement = new Vec3(jump.x, 0, jump.z);
+        this.dodgeMovementTicks = 6;
+        this.setDeltaMovement(jump.x, Math.max(this.getDeltaMovement().y, jump.y), jump.z);
+        this.hasImpulse = true;
+        this.hurtMarked = true;
 
         if (this.level() instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(ParticleTypes.CLOUD,
@@ -584,6 +601,37 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
         }
         this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                 SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.NEUTRAL, 0.8f, 1.5f);
+    }
+
+    /** 経路AIによる上書きを防ぎ、横跳びを見える長さだけ維持する。 */
+    private void tickDodgeMovement() {
+        if (dodgeMovementTicks <= 0 || dodgeMovement == null) return;
+        this.getNavigation().stop();
+        double scale = 0.65 + 0.35 * (dodgeMovementTicks / 6.0);
+        this.setDeltaMovement(dodgeMovement.x * scale, this.getDeltaMovement().y, dodgeMovement.z * scale);
+        this.hasImpulse = true;
+        this.hurtMarked = true;
+        if (--dodgeMovementTicks == 0) dodgeMovement = null;
+    }
+
+    /** 本体AIが有効な経路を作れなかった場合だけ、ターゲットへの再経路探索を行う。 */
+    private void tickCombatMovementFallback() {
+        LivingEntity target = this.getTarget();
+        if (target == null || dodgeMovementTicks > 0 || !target.isAlive()) {
+            combatStuckTicks = 0;
+            return;
+        }
+
+        double horizontalSpeed = this.getDeltaMovement().horizontalDistanceSqr();
+        if (this.distanceToSqr(target) > 3.25 * 3.25 && horizontalSpeed < 0.0025) {
+            combatStuckTicks++;
+            if (combatStuckTicks >= 10 && (this.getNavigation().isDone() || this.tickCount % 10 == 0)) {
+                this.getNavigation().moveTo(target, 1.15);
+                combatStuckTicks = 0;
+            }
+        } else {
+            combatStuckTicks = 0;
+        }
     }
 
     // =========================================================
