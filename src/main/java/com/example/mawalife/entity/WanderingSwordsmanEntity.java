@@ -12,6 +12,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -41,6 +43,7 @@ import net.minecraft.world.phys.Vec3;
 import the_four_primitives_and_weapons.ai.PlayerLikeAIGoal;
 import the_four_primitives_and_weapons.damage.ElementType;
 import the_four_primitives_and_weapons.damage.ElementalDamageUtils;
+import the_four_primitives_and_weapons.damage.ElementalParticles;
 import the_four_primitives_and_weapons.util.DamageCalculator;
 
 /**
@@ -104,6 +107,9 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
     private int guardCooldown;
     private int dodgeMovementTicks;
     private int combatStuckTicks;
+    private int chargeCooldown;
+    private int chargeTicks;
+    private boolean chargeHit;
     @Nullable private Vec3 dodgeMovement;
 
     /** 見た目（0: 通常, 1: スリム）。-1 のあいだは未決定。 */
@@ -203,15 +209,12 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
 
         if (dodgeCooldown > 0) dodgeCooldown--;
         if (guardCooldown > 0) guardCooldown--;
+        if (chargeCooldown > 0) chargeCooldown--;
 
         // PlayerLikeAIGoal は回避直後の次tickにも経路移動を設定するため、
         // setDeltaMovement だけでは横跳びが即座に打ち消されることがある。
         // 短時間だけ回避速度を優先し、クライアントにも速度変更を同期する。
-        tickDodgeMovement();
-        tickCombatMovementFallback();
-
         tickTargetMemory();
-        tickProjectileSense();
 
         if (this.tickCount % 5 == 0) {
             pruneMemory();
@@ -477,38 +480,8 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
 
     @Override
     public boolean doHurtTarget(Entity target) {
-        if (!(target instanceof LivingEntity livingTarget)) {
-            return super.doHurtTarget(target);
-        }
-
-        ItemStack weapon = this.getItemInHand(InteractionHand.MAIN_HAND);
-        float baseDamage = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE);
-
-        // 本体の計算式に乗せる（武器ステータス・属性が反映される）
-        float actualDamage = DamageCalculator.calculateDamage(this, livingTarget, baseDamage * 1.5f, weapon);
-        boolean result = livingTarget.hurt(this.damageSources().mobAttack(this), actualDamage);
-
-        if (result) {
-            DamageCalculator.applyWeaponEffects(this, livingTarget, actualDamage, weapon);
-
-            // 風属性らしく、斬った相手を軽く打ち上げる
-            Vec3 knockback = livingTarget.position().subtract(this.position()).normalize().scale(0.45);
-            livingTarget.setDeltaMovement(livingTarget.getDeltaMovement().add(knockback.x, 0.28, knockback.z));
-
-            if (this.level() instanceof ServerLevel serverLevel) {
-                serverLevel.sendParticles(ParticleTypes.SWEEP_ATTACK,
-                        livingTarget.getX(), livingTarget.getY() + livingTarget.getBbHeight() / 2, livingTarget.getZ(),
-                        1, 0, 0, 0, 0);
-                serverLevel.sendParticles(ParticleTypes.CLOUD,
-                        livingTarget.getX(), livingTarget.getY() + 1, livingTarget.getZ(),
-                        8, 0.3, 0.3, 0.3, 0.02);
-            }
-
-            this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
-                    SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.NEUTRAL, 1.0f, 1.1f);
-        }
-
-        return result;
+        // 攻撃は本体ModのLivingAttackEvent/MobWeaponAttackHandlerへそのまま流す。
+        return super.doHurtTarget(target);
     }
 
     /**
@@ -520,47 +493,7 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (this.level().isClientSide || !this.isAlive()) {
-            return super.hurt(source, amount);
-        }
-
-        Entity attackerEntity = source.getEntity();
-        if (attackerEntity instanceof LivingEntity attacker && attacker != this) {
-            // どこから攻撃されたか（飛び道具はその位置基準）
-            Entity direct = source.getDirectEntity() != null ? source.getDirectEntity() : attacker;
-            Vec3 threatPos = direct.position();
-            boolean frontal = isInFieldOfView(threatPos.add(0, direct.getBbHeight() * 0.5, 0));
-
-            // --- 回避 ---
-            float dodgeChance = frontal ? 0.55f : 0.25f;
-            if (dodgeCooldown <= 0 && this.onGround() && this.random.nextFloat() < dodgeChance) {
-                sidestep(threatPos);
-                dodgeCooldown = 40;
-                noticeAttacker(attacker);
-                return false;  // 完全回避
-            }
-
-            // --- ガード（正面のみ） ---
-            if (frontal && guardCooldown <= 0 && this.random.nextFloat() < 0.45f) {
-                guardCooldown = 50;
-                this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
-                        SoundEvents.SHIELD_BLOCK, SoundSource.NEUTRAL, 1.0f, 1.3f);
-                if (this.level() instanceof ServerLevel serverLevel) {
-                    serverLevel.sendParticles(ParticleTypes.CRIT,
-                            this.getX(), this.getEyeY(), this.getZ(), 6, 0.2, 0.2, 0.2, 0.1);
-                }
-                // 受け止めた反動で近接の相手を少し押し返す
-                if (direct == attacker && this.distanceTo(attacker) < 3.0) {
-                    Vec3 push = attacker.position().subtract(this.position()).normalize().scale(0.3);
-                    attacker.setDeltaMovement(attacker.getDeltaMovement().add(push.x, 0.1, push.z));
-                }
-                noticeAttacker(attacker);
-                return super.hurt(source, amount * 0.25f);
-            }
-
-            noticeAttacker(attacker);
-        }
-
+        // ガードと回避の判断も本体ModのPlayerLikeAIGoalに一本化する。
         return super.hurt(source, amount);
     }
 
@@ -608,10 +541,44 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
         if (dodgeMovementTicks <= 0 || dodgeMovement == null) return;
         this.getNavigation().stop();
         double scale = 0.65 + 0.35 * (dodgeMovementTicks / 6.0);
-        this.setDeltaMovement(dodgeMovement.x * scale, this.getDeltaMovement().y, dodgeMovement.z * scale);
+        Vec3 step = dodgeMovement.scale(0.38 * scale);
+        this.move(MoverType.SELF, step);
+        this.setDeltaMovement(step.x, this.getDeltaMovement().y, step.z);
         this.hasImpulse = true;
         this.hurtMarked = true;
         if (--dodgeMovementTicks == 0) dodgeMovement = null;
+    }
+
+    /** プレイヤー通常攻撃と同じ系統の、全属性色が前方へ広がる斬撃軌跡。 */
+    private void emitKatanaSlashParticles() {
+        if (!(this.level() instanceof ServerLevel serverLevel)) return;
+        Vec3 forward = this.getViewVector(1.0f).multiply(1, 0, 1).normalize();
+        if (forward.lengthSqr() < 0.001) return;
+
+        Vec3 side = new Vec3(-forward.z, 0, forward.x);
+        ElementType[] colors = {
+                ElementType.ICE, ElementType.ELECTRIC, ElementType.CORROSION,
+                ElementType.HOLY, ElementType.DARK, ElementType.FIRE,
+                ElementType.WIND, ElementType.THUNDER, ElementType.WATER,
+                ElementType.MIASMA, ElementType.BLOOD, ElementType.ERASURE,
+                ElementType.SOUL, ElementType.SOUL_FIRE
+        };
+
+        // 奥へ進むほど横幅が増える扇形。画像のように視界一面へ色が混ざる密度にする。
+        int colorIndex = this.random.nextInt(colors.length);
+        for (double distance = 0.8; distance <= 8.0; distance += 0.55) {
+            double halfWidth = 0.7 + distance * 0.72;
+            int columns = 4 + (int) (distance * 1.25);
+            for (int column = 0; column < columns; column++) {
+                double lateral = columns == 1 ? 0.0
+                        : -halfWidth + (halfWidth * 2.0 * column / (columns - 1));
+                Vec3 point = this.position().add(forward.scale(distance)).add(side.scale(lateral));
+                ParticleOptions dust = ElementalParticles.dustOf(colors[colorIndex++ % colors.length]);
+                ElementalParticles.sendForced(serverLevel, dust,
+                        point.x, this.getY() + 0.55 + this.random.nextDouble() * 1.15, point.z,
+                        2, 0.22, 0.28, 0.22, 0.012);
+            }
+        }
     }
 
     /** 本体AIが有効な経路を作れなかった場合だけ、ターゲットへの再経路探索を行う。 */
@@ -631,6 +598,72 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
             }
         } else {
             combatStuckTicks = 0;
+        }
+    }
+
+    /**
+     * 本体PlayerLikeAIGoalで刀に無効化されているチャージと、近接の読み合いを補完する。
+     * 通常AIも残すため、攻撃・コンボの本体実装とは共存する。
+     */
+    private void tickPlayerLikeCombat() {
+        LivingEntity target = this.getTarget();
+        if (target == null || !target.isAlive()) {
+            chargeTicks = 0;
+            chargeHit = false;
+            return;
+        }
+
+        double distance = this.distanceTo(target);
+        this.getLookControl().setLookAt(target, 45.0f, 45.0f);
+
+        // プレイヤーが剣を振り始めた瞬間を読んで回避する。
+        if (target.swinging && distance <= 4.0 && dodgeCooldown <= 0
+                && chargeTicks <= 0 && this.onGround() && this.random.nextFloat() < 0.45f) {
+            sidestep(target.position());
+            dodgeCooldown = 35;
+            return;
+        }
+
+        // 接近戦では正面に立ち尽くさず、左右へ細かく位置を変える。
+        if (chargeTicks <= 0 && dodgeMovementTicks <= 0 && distance >= 1.8 && distance <= 4.5
+                && this.tickCount % 12 == 0) {
+            float side = this.random.nextBoolean() ? 0.75f : -0.75f;
+            this.getMoveControl().strafe(0.2f, side);
+        }
+
+        // 本体AIはkatanaをチャージ対象外にしているため、刀用の踏み込み斬りを実装。
+        if (chargeTicks <= 0 && chargeCooldown <= 0 && distance >= 4.0 && distance <= 10.0
+                && this.hasLineOfSight(target)) {
+            chargeTicks = 10;
+            chargeCooldown = 120;
+            chargeHit = false;
+            this.getNavigation().stop();
+            this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
+                    SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.NEUTRAL, 1.0f, 0.8f);
+        }
+
+        if (chargeTicks > 0) {
+            this.getNavigation().stop();
+            Vec3 direction = target.position().subtract(this.position()).multiply(1, 0, 1).normalize();
+            Vec3 step = direction.scale(0.46);
+            this.move(MoverType.SELF, step);
+            this.setDeltaMovement(step.x, Math.max(this.getDeltaMovement().y, 0.08), step.z);
+            this.hasImpulse = true;
+            this.hurtMarked = true;
+
+            if (this.level() instanceof ServerLevel serverLevel) {
+                serverLevel.sendParticles(ParticleTypes.CLOUD,
+                        this.getX(), this.getY() + 0.2, this.getZ(), 4, 0.15, 0.05, 0.15, 0.01);
+                serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                        this.getX(), this.getEyeY(), this.getZ(), 2, 0.2, 0.2, 0.2, 0.03);
+            }
+
+            if (!chargeHit && this.distanceTo(target) <= 2.6) {
+                chargeHit = true;
+                this.swing(InteractionHand.MAIN_HAND);
+                this.doHurtTarget(target);
+            }
+            if (--chargeTicks == 0) chargeHit = false;
         }
     }
 
