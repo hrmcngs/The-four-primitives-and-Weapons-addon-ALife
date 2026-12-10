@@ -4,8 +4,13 @@ import com.example.mawalife.entity.WanderingSwordsmanEntity;
 
 import java.util.EnumSet;
 
+import javax.annotation.Nullable;
+
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
+
+import static com.example.mawalife.entity.ai.CombatPolicy.Function.*;
+import static com.example.mawalife.entity.ai.CombatPolicy.flag;
 
 /**
  * 物音・見失った敵の「調査」ゴール
@@ -14,19 +19,26 @@ import net.minecraft.world.phys.Vec3;
  * SEARCHING : 最後に敵を見た地点へ小走りで向かい、長めに周囲を捜索する
  *
  * ターゲットを獲得した瞬間（= 知覚で敵を発見した瞬間）に中断され、
- * 本体MODの PlayerLikeAIGoal が戦闘を引き継ぐ。
+ * 戦闘ゴールが移動と視線制御を引き継ぐ。
  */
 public class InvestigateGoal extends Goal {
 
     private enum Phase { STARE, MOVE, SCAN }
 
     private final WanderingSwordsmanEntity mob;
+    private final CombatPolicy.Context policy = new CombatPolicy.Context();
 
     private Phase phase = Phase.STARE;
     private int timer;
     private int lookChangeTimer;
+    private int pathRetryTicks;
+    private int failedPaths;
     private float scanYaw;
-    private Vec3 currentDest;
+    private Vec3 sourcePos;
+    private Vec3 arrivalDirection;
+    @Nullable private Vec3 sweepDest;
+    private int sweepsStarted;
+    private int sweepSide;
 
     public InvestigateGoal(WanderingSwordsmanEntity mob) {
         this.mob = mob;
@@ -53,11 +65,11 @@ public class InvestigateGoal extends Goal {
 
     @Override
     public void start() {
-        this.currentDest = mob.getInvestigatePos();
+        setSource(mob.getInvestigatePos());
         // 捜索中・緊急の物音（爆発など）は凝視フェーズを飛ばして直行する
-        boolean rushed = mob.getAlertState() == AlertState.SEARCHING || mob.isInvestigateUrgent();
-        this.phase = rushed ? Phase.MOVE : Phase.STARE;
-        this.timer = rushed ? 0 : 25;
+        this.timer = (int) policy.run(INVESTIGATION_START,
+                flag(mob.getAlertState() == AlertState.SEARCHING), flag(mob.isInvestigateUrgent())).number(0);
+        this.phase = this.timer == 0 ? Phase.MOVE : Phase.STARE;
         this.lookChangeTimer = 0;
     }
 
@@ -68,15 +80,17 @@ public class InvestigateGoal extends Goal {
 
     @Override
     public void tick() {
-        Vec3 pos = mob.getInvestigatePos();
-        if (pos == null) return;
+        Vec3 currentSource = mob.getInvestigatePos();
+        if (currentSource == null) return;
 
-        // 調査中に新しい物音が入ったら行き先を更新
-        if (currentDest == null || currentDest.distanceToSqr(pos) > 1.0) {
-            currentDest = pos;
+        if (sourcePos.distanceToSqr(currentSource) > 1.0) {
+            setSource(currentSource);
             if (phase == Phase.SCAN) phase = Phase.MOVE;
         }
-
+        if (phase == Phase.STARE && mob.isInvestigateUrgent()) {
+            phase = Phase.MOVE;
+        }
+        Vec3 pos = sweepDest == null ? sourcePos : sweepDest;
         switch (phase) {
             case STARE -> {
                 // まず音のした方を向いてじっと様子を見る（人間的な間）
@@ -87,22 +101,37 @@ public class InvestigateGoal extends Goal {
                 }
             }
             case MOVE -> {
-                double speed = mob.getAlertState() == AlertState.SEARCHING ? 1.05 : 0.85;
-                mob.getNavigation().moveTo(pos.x, pos.y, pos.z, speed);
                 mob.getLookControl().setLookAt(pos.x, pos.y + 1.0, pos.z, 30.0f, 30.0f);
-                boolean arrived = mob.position().distanceToSqr(pos) < 2.5 * 2.5;
-                if (arrived || (mob.getNavigation().isDone() && mob.tickCount % 20 == 0)) {
-                    mob.getNavigation().stop();
+                double distance = mob.position().distanceToSqr(pos);
+                var navigation = mob.getNavigation();
+                boolean searching = mob.getAlertState() == AlertState.SEARCHING;
+                policy.run(INVESTIGATION_UPDATE, distance, failedPaths, flag(navigation.isDone()), flag(searching), flag(sweepDest != null));
+                boolean beginScan = policy.test(0);
+                if (!beginScan && mob.tickCount >= pathRetryTicks
+                        && (navigation.isDone() || navigation.getTargetPos() == null
+                            || !navigation.getTargetPos().closerToCenterThan(pos, 2.0))) {
+                    if (!navigation.moveTo(pos.x, pos.y, pos.z, policy.number(1)) || !navigation.getPath().canReach()) {
+                        failedPaths++;
+                    } else {
+                        failedPaths = 0;
+                    }
+                    pathRetryTicks = mob.tickCount + (int) policy.number(3);
+                    beginScan = policy.run(INVESTIGATION_UPDATE, distance, failedPaths,
+                            flag(navigation.isDone()), flag(searching), flag(sweepDest != null)).test(0);
+                }
+                if (beginScan) {
+                    navigation.stop();
                     phase = Phase.SCAN;
-                    timer = mob.getAlertState() == AlertState.SEARCHING ? 140 : 80;
+                    timer = (int) policy.number(2);
                     scanYaw = mob.getYRot();
                 }
             }
             case SCAN -> {
                 // 周囲をきょろきょろ見回す
                 if (--lookChangeTimer <= 0) {
-                    lookChangeTimer = 15 + mob.getRandom().nextInt(15);
-                    scanYaw = mob.getRandom().nextFloat() * 360.0f;
+                    policy.run(INVESTIGATION_LOOK, mob.getRandom().nextFloat(), mob.getRandom().nextFloat());
+                    lookChangeTimer = (int) policy.number(0);
+                    scanYaw = (float) policy.number(1);
                 }
                 double rad = Math.toRadians(scanYaw);
                 mob.getLookControl().setLookAt(
@@ -111,10 +140,28 @@ public class InvestigateGoal extends Goal {
                         mob.getZ() + Math.cos(rad) * 4.0,
                         10.0f, 30.0f);
                 if (--timer <= 0) {
-                    // 何も見つからなかった。警戒を解く
-                    mob.calmDown();
+                    if (policy.run(INVESTIGATE_SWEEP, flag(mob.isInvestigateUrgent()),
+                            flag(mob.getAlertState() == AlertState.SEARCHING), sweepsStarted).test(0)) {
+                        policy.run(SWEEP_POSITION, arrivalDirection.x, arrivalDirection.z, sweepSide, sweepsStarted++);
+                        sweepDest = sourcePos.add(policy.number(0), 0, policy.number(1));
+                        failedPaths = 0;
+                        pathRetryTicks = 0;
+                        phase = Phase.MOVE;
+                    } else {
+                        mob.calmDown();
+                    }
                 }
             }
         }
+    }
+    private void setSource(Vec3 pos) {
+        sourcePos = pos;
+        Vec3 approach = sourcePos.subtract(mob.position()).multiply(1, 0, 1).normalize();
+        arrivalDirection = approach.lengthSqr() > 0 ? approach : new Vec3(0, 0, 1);
+        sweepDest = null;
+        sweepsStarted = 0;
+        sweepSide = (mob.getId() & 1) == 0 ? 1 : -1;
+        pathRetryTicks = 0;
+        failedPaths = 0;
     }
 }

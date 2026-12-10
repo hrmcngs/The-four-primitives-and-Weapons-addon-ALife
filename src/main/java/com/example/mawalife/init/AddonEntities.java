@@ -28,7 +28,7 @@ public class AddonEntities {
     public static final DeferredRegister<EntityType<?>> REGISTRY =
         DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MawAlifeAddon.MODID);
 
-    /** 放浪剣士 — 本体の A-Life AI (PlayerLikeAIGoal) で動く中立Mob */
+    /** 放浪剣士 — 相手に応じて戦う中立Mob */
     public static final RegistryObject<EntityType<WanderingSwordsmanEntity>> WANDERING_SWORDSMAN =
         REGISTRY.register("wandering_swordsman",
             () -> EntityType.Builder.<WanderingSwordsmanEntity>of(WanderingSwordsmanEntity::new, MobCategory.CREATURE)

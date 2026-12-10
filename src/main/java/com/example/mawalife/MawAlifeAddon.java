@@ -1,5 +1,6 @@
 package com.example.mawalife;
 
+import com.example.mawalife.entity.ai.CombatPolicy;
 import com.example.mawalife.init.AddonEntities;
 import com.example.mawalife.init.AddonItems;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -25,6 +26,7 @@ public class MawAlifeAddon {
     public static final Logger LOGGER = LogManager.getLogger(MawAlifeAddon.class);
 
     public MawAlifeAddon() {
+        CombatPolicy.initialize();
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
 
         // アイテム登録
