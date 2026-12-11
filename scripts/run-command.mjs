@@ -3,14 +3,25 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { argv, cwd, env, execPath } from 'node:process';
+import { fileURLToPath } from 'node:url';
+import { argv, cwd, env, execPath, platform } from 'node:process';
+import { summonCommand, summonSwordsman } from './summon-swordsman.mjs';
 
 const command = argv[2];
+const localGradleCommands = new Map([
+  ['build', { task: 'build', description: '配布用アドオンJARをビルド' }],
+  ['run', { task: 'runClient', description: '開発用Minecraftクライアントを起動' }]
+]);
 
 if (!command || command === 'help' || command === '--help' || command === '-h') {
   await showHelp();
 } else if (command === 'completion') {
   await showCompletion(argv[3]);
+} else if (localGradleCommands.has(command)) {
+  await runGradle(command, argv.slice(3));
+} else if (command === summonCommand.name) {
+  const config = JSON.parse(await fs.readFile(new URL('../.maw-addon.json', import.meta.url), 'utf8'));
+  process.exitCode = await summonSwordsman(argv.slice(3), config.modId);
 } else if (!/^[a-z][a-z0-9-]*$/.test(command)) {
   console.error(`不正な MAW コマンド名: ${command}`);
   console.error('小文字英数字とハイフンのみ使用できます。');
@@ -55,12 +66,21 @@ async function loadManifest() {
   }
 }
 
+async function loadAvailableCommands() {
+  const { commands } = await loadManifest();
+  const local = [summonCommand, ...Array.from(localGradleCommands, ([name, { description }]) => ({
+    name, description, options: ['--help', '--offline', '--dry-run']
+  }))];
+  const localNames = new Set(local.map(item => item.name));
+  return [...local, ...commands.filter(item => !localNames.has(item.name))];
+}
+
 async function showHelp() {
-  const manifest = await loadManifest();
+  const commands = await loadAvailableCommands();
   console.log('MAW アドオンコマンド');
   console.log('使い方: ./maw <コマンド> [オプション]\n');
   console.log('利用可能なコマンド:');
-  for (const item of manifest.commands) {
+  for (const item of commands) {
     console.log(`  ${item.name.padEnd(20)} ${item.description || ''}`);
   }
   console.log('  help                 このヘルプを表示');
@@ -73,13 +93,13 @@ function shellQuote(value) {
 }
 
 async function showCompletion(shell) {
-  const manifest = await loadManifest();
-  const names = [...manifest.commands.map(item => item.name), 'help', 'completion'];
-  const optionCases = manifest.commands.map(item =>
+  const commands = await loadAvailableCommands();
+  const names = [...commands.map(item => item.name), 'help', 'completion'];
+  const optionCases = commands.map(item =>
     `    ${item.name}) opts=${shellQuote((item.options || []).join(' '))} ;;`
   ).join('\n');
   if (shell === 'zsh') {
-    const descriptions = manifest.commands.map(item => `${item.name}:${item.description || ''}`);
+    const descriptions = commands.map(item => `${item.name}:${item.description || ''}`);
     console.log(`#compdef maw\n_maw() {\n  local -a commands\n  commands=(${descriptions.map(shellQuote).join(' ')})\n  if (( CURRENT == 2 )); then\n    _describe 'MAW command' commands\n    return\n  fi\n  local opts=''\n  case $words[2] in\n${optionCases}\n  esac\n  _values 'option' \${=opts}\n}\ncompdef _maw maw ./maw`);
   } else if (shell === 'bash') {
     console.log(`_maw() {\n  local cur=\"\${COMP_WORDS[COMP_CWORD]}\" opts=''\n  if [ \"$COMP_CWORD\" -eq 1 ]; then\n    COMPREPLY=( $(compgen -W \"${names.join(' ')}\" -- \"$cur\") )\n    return\n  fi\n  case \"\${COMP_WORDS[1]}\" in\n${optionCases}\n  esac\n  COMPREPLY=( $(compgen -W \"$opts\" -- \"$cur\") )\n}\ncomplete -F _maw maw ./maw`);
@@ -130,11 +150,30 @@ async function run(name) {
     console.log('[MAW] オフライン: キャッシュ済みコマンドを使用します。');
   }
 
-  const child = spawn(execPath, [script, ...commandArgs], {
-    cwd: root,
-    env,
-    stdio: 'inherit'
-  });
+  await runChild(execPath, [script, ...commandArgs], root);
+}
+
+async function runGradle(name, args) {
+  const { task, description } = localGradleCommands.get(name);
+  if (args.length === 1 && ['--help', '-h'].includes(args[0])) {
+    console.log(description);
+    console.log(`使い方: ./maw ${name} [Gradle オプション]`);
+    return;
+  }
+
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  if (platform === 'win32') {
+    // Run the wrapper's Java entry point directly to preserve the original argument boundaries.
+    const java = env.JAVA_HOME ? path.join(env.JAVA_HOME.replaceAll('"', ''), 'bin', 'java.exe') : 'java.exe';
+    const wrapper = path.join(root, 'gradle', 'wrapper', 'gradle-wrapper.jar');
+    await runChild(java, ['-classpath', wrapper, 'org.gradle.wrapper.GradleWrapperMain', task, ...args], root);
+  } else {
+    await runChild(path.join(root, 'gradlew'), [task, ...args], root);
+  }
+}
+
+async function runChild(executable, args, root) {
+  const child = spawn(executable, args, { cwd: root, env, stdio: 'inherit' });
   const code = await new Promise((resolve, reject) => {
     child.once('error', reject);
     child.once('exit', value => resolve(value ?? 1));

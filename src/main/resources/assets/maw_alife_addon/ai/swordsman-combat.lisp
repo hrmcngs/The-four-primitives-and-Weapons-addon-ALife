@@ -1,23 +1,48 @@
 ;; Distances are in blocks and timers are in server ticks.
+(defun safe-to-commit (health retaliation)
+  (> health (* retaliation 0.45)))
+
 (defun combat-action (distance height reach projected closing lateral health-fraction
                       explosive swing swing-time front shield facing ranged
-                      ready can-guard guarding committed can-dash dodge-follow-up grounded)
+                      ready can-guard guarding committed can-dash dodge-follow-up grounded aggressive
+                      health retaliation-damage enemy-delay enemy-charge
+                      enemy-health damage windup recovery enemy-reach speed retreat-open
+                      charge-damage charge-reach charge-ticks)
   (let* ((reachable (and (< height 1.6) (<= distance reach)))
          (fleeing (< closing -0.09))
          (in-reach (and reachable
                         (or (not fleeing) (<= projected (+ reach 0.2)))))
-         (shielded (and shield facing (<= distance (+ reach 1.35)))))
+         (shielded (and shield facing (<= distance (+ reach 1.35))))
+         (enemy-window (* enemy-delay (max 0 (- (if aggressive 0.88 0.72) enemy-charge))))
+         (fall-back (/ (max 0 (- (+ enemy-reach 0.55) projected)) (max speed 0.09)))
+         (kills (>= damage enemy-health))
+         (safe-exit (and retreat-open (>= enemy-window (+ windup recovery fall-back))))
+         (safe-strike (or kills (> distance (+ enemy-reach 0.15))
+                          safe-exit (and (not swing) (or aggressive (= enemy-delay 0)))))
+         (can-charge (and (> charge-damage 0) (>= charge-damage enemy-health)
+                          (not kills) (<= distance charge-reach)
+                          (> enemy-window charge-ticks))))
     (cond
+      (committed :windup)
       ((or (and explosive (< distance 7))
            (and (not ready) (<= health-fraction 0.3) (< distance 4))) :retreat)
-      (committed :windup)
       (guarding :hold-guard)
       ((and can-guard swing front (<= swing-time 2) (<= distance 4)) :guard)
+      ((not (safe-to-commit health retaliation-damage))
+       (if (< distance (max 5 (+ reach 1.5))) :retreat :watch))
+      ((and (< health-fraction 0.3) (not kills) (< distance (+ enemy-reach 1.5))) :retreat)
       (shielded :flank)
-      ((and ready in-reach) :strike)
+      ((and (not aggressive) swing front (<= swing-time 3) (<= distance 4)) :zigzag)
+      ((and ready can-charge (< height 1.6)) :charge)
+      ((and ready in-reach safe-strike) :strike)
+      ((and ready in-reach) :zigzag)
       ((and reachable (not ready)) (if (> (abs lateral) 0.13) :zigzag :hold))
       ((and ready can-dash grounded (< height 1.6) (< distance 4.8)
             (or fleeing dodge-follow-up)) :dash)
+      ((and ready (>= enemy-delay 16) (< enemy-charge (if aggressive 0.65 0.38))
+            (<= (+ (/ (max 0 (- distance reach)) (max speed 0.09)) windup)
+                (+ enemy-window (if aggressive 8 2)))) :approach)
+      ((and (> enemy-delay 0) (<= distance (+ enemy-reach 1.5)) (not safe-strike)) :zigzag)
       (ranged :zigzag)
       (t :approach))))
 
@@ -69,3 +94,20 @@
                   (or (<= distance radius)
                       (<= (abs (atan lateral forward))
                           (+ angle (asin (min 1 (/ radius distance)))))))))))
+
+(defun charge-parameters ()
+  (values 10 5 65))
+
+(defun charge-response (imminent shot ticks-to-hit release-windup lethal in-reach held safe)
+  (cond
+    ((not safe) :evade)
+    ((and imminent (not shot) lethal in-reach (< release-windup ticks-to-hit)) :release)
+    (imminent :evade)
+    ((and held in-reach) :release)
+    (held :evade)
+    (t :charge)))
+
+(defun target-priority (health expected-damage distance reach own-health retaliation)
+  (if (not (safe-to-commit own-health retaliation))
+      -100
+      (- 12 (/ health (max 1 expected-damage)) (* 0.7 (max 0 (- distance reach))))))

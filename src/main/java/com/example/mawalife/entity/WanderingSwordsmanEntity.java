@@ -50,6 +50,7 @@ import static com.example.mawalife.entity.ai.CombatPolicy.flag;
 public class WanderingSwordsmanEntity extends PathfinderMob {
 
     private static final String NBT_IS_SLIM = "IsSlim";
+    private static final String NBT_COMBAT_STYLE = "CombatStyle";
 
     private final CombatPolicy.Context perception = new CombatPolicy.Context();
     private final SwordsmanCoordination coordination = new SwordsmanCoordination(this);
@@ -80,9 +81,13 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
 
     /** 見た目（0: 通常, 1: スリム）。-1 のあいだは未決定。 */
     private int isSlim = -1;
+    private final boolean defaultAggressive;
+    private boolean aggressive;
 
     public WanderingSwordsmanEntity(EntityType<? extends PathfinderMob> type, Level world) {
         super(type, world);
+        this.defaultAggressive = this.random.nextBoolean();
+        this.aggressive = this.defaultAggressive;
 
         // アドオン自身の刀に本体の属性システムで風属性を焼き込む
         ItemStack weapon = new ItemStack(AddonItems.GRAY_KATANA.get());
@@ -154,6 +159,9 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
             } else if (canSeeCombatTarget(target)) {
                 remember(target, target.position());
                 coordination.update(target, now);
+                if ((tickCount + getId()) % 30 == 0 && combatGoal.canChangeTarget()) {
+                    reconsiderTarget(target);
+                }
             } else if (perception.run(MEMORY_EXPIRED, now - lastSeenAt).test(0)) {
                 Vec3 destination = lastKnownTargetPos;
                 this.setTarget(null);
@@ -229,6 +237,22 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
         reportedEnemy = null;
         reportedPosition = null;
         reportUntil = 0;
+    }
+
+    private void reconsiderTarget(LivingEntity current) {
+        double bestScore = combatGoal.targetPreference(current) + 2.5;
+        LivingEntity preferred = current;
+        for (Mob candidate : level().getEntitiesOfClass(Mob.class, getBoundingBox().inflate(10),
+                entity -> entity != current && entity instanceof Enemy && isEnemyCandidate(entity))) {
+            if (canPerceiveVisually(candidate)) {
+                double score = combatGoal.targetPreference(candidate);
+                if (score > bestScore) {
+                    preferred = candidate;
+                    bestScore = score;
+                }
+            }
+        }
+        if (preferred != current) engage(preferred);
     }
 
     private void scanSurroundings() {
@@ -414,6 +438,7 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
         return PathfinderMob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 40.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.28)
+                .add(Attributes.ATTACK_SPEED, 4.0)
                 .add(Attributes.ATTACK_DAMAGE, 7.0)     // 倍率1.5倍で10.5
                 .add(Attributes.ARMOR, 6.0)
                 .add(Attributes.ARMOR_TOUGHNESS, 1.0)
@@ -431,15 +456,18 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
 
         boolean melee = source.getDirectEntity() == attacker
                 && !source.is(DamageTypeTags.BYPASSES_SHIELD) && !source.is(DamageTypeTags.IS_EXPLOSION);
-        boolean guarded = melee && isInFieldOfView(attacker.position())
-                && combatGoal != null && combatGoal.tryGuard(attacker);
+        boolean guarded = combatGoal != null && (melee && isInFieldOfView(attacker.position())
+                && combatGoal.tryGuard(attacker)
+                || source.is(DamageTypeTags.IS_PROJECTILE) && !source.is(DamageTypeTags.BYPASSES_SHIELD)
+                && source.getDirectEntity() != null && isInFieldOfView(source.getDirectEntity().position())
+                && combatGoal.canGuardProjectile());
         boolean hit = super.hurt(source, guarded ? amount * combatGoal.guardDamageScale() : amount);
         if (hit && this.isAlive()) {
             if (guarded) {
                 this.playSound(SoundEvents.SHIELD_BLOCK, 0.9f, 1.2f);
             }
             LivingEntity target = this.getTarget();
-            if ((target == null || (target != attacker && !canSeeCombatTarget(target)))
+            if ((target == null || (combatGoal.canChangeTarget() && target != attacker && !canSeeCombatTarget(target)))
                     && (melee || canPerceiveVisually(attacker))) {
                 engage(attacker);
             } else if (target == null && source.getDirectEntity() != null) {
@@ -457,14 +485,24 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
     public void addAdditionalSaveData(CompoundTag compound) {
         super.addAdditionalSaveData(compound);
         compound.putInt(NBT_IS_SLIM, this.isSlim);
+        compound.putString(NBT_COMBAT_STYLE, this.aggressive ? "aggressive" : "cautious");
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
+        this.aggressive = switch (compound.getString(NBT_COMBAT_STYLE)) {
+            case "aggressive" -> true;
+            case "cautious" -> false;
+            default -> this.defaultAggressive;
+        };
         if (compound.contains(NBT_IS_SLIM)) {
             this.isSlim = compound.getInt(NBT_IS_SLIM);
         }
+    }
+
+    public boolean isAggressive() {
+        return this.aggressive;
     }
 
     /** 見た目のモデルタイプ（0: 通常, 1: スリム）。レンダラーから参照する。 */

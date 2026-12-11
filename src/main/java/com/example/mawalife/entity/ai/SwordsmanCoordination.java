@@ -9,7 +9,7 @@ import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
 
 import static com.example.mawalife.entity.ai.CombatPolicy.Function.SQUAD_PARAMETERS;
-import static com.example.mawalife.entity.ai.CombatPolicy.Function.SQUAD_SIDE;
+import static com.example.mawalife.entity.ai.CombatPolicy.Function.SQUAD_PRIORITY;
 
 /** Local contact sharing and stable roles among swordsmen already engaging the same enemy. */
 public final class SwordsmanCoordination {
@@ -18,7 +18,8 @@ public final class SwordsmanCoordination {
 
     @Nullable private LivingEntity enemy;
     @Nullable private WanderingSwordsmanEntity anchor;
-    private int side;
+    private int rank;
+    private int size;
     private long nextUpdate;
     private long roleUntil;
 
@@ -38,7 +39,8 @@ public final class SwordsmanCoordination {
         nextUpdate = now + refresh + Math.floorMod(mob.getId(), 4);
         enemy = visibleEnemy;
         anchor = null;
-        side = 0;
+        rank = 0;
+        size = 0;
 
         double radiusSquared = radius * radius;
         List<WanderingSwordsmanEntity> allies = mob.level().getEntitiesOfClass(WanderingSwordsmanEntity.class,
@@ -46,7 +48,9 @@ public final class SwordsmanCoordination {
                         && !ally.isNoAi() && mob.isSquadMate(ally)
                         && ally.distanceToSqr(visibleEnemy) <= radiusSquared
                         && ally.distanceToSqr(mob) <= radiusSquared);
-        int rank = 0;
+        size = 1;
+        double localPriority = priority(mob, visibleEnemy);
+        double leadPriority = localPriority;
         WanderingSwordsmanEntity lead = mob;
         for (WanderingSwordsmanEntity ally : allies) {
             if (ally.getTarget() == null) {
@@ -54,19 +58,31 @@ public final class SwordsmanCoordination {
                     ally.receiveContact(visibleEnemy, visibleEnemy.position(), now + reportLifetime);
                 }
             }
-            if (ally.getTarget() == visibleEnemy && ally.getId() < mob.getId()) {
-                rank++;
-                if (ally.getId() < lead.getId()) {
+            if (ally.getTarget() == visibleEnemy) {
+                size++;
+                double priority = priority(ally, visibleEnemy);
+                if (priority > localPriority || (priority == localPriority && ally.getId() < mob.getId())) {
+                    rank++;
+                }
+                if (priority > leadPriority || (priority == leadPriority && ally.getId() < lead.getId())) {
                     lead = ally;
+                    leadPriority = priority;
                 }
             }
         }
 
-        side = (int) policy.run(SQUAD_SIDE, rank).number(0);
-        if (side != 0) {
+        if (rank > 0) {
             anchor = lead;
             roleUntil = now + roleLifetime;
         }
+    }
+
+    private double priority(WanderingSwordsmanEntity ally, LivingEntity target) {
+        var weapon = ally.getMainHandItem();
+        var attack = MainModCombat.attack(policy, weapon, 0, false);
+        return policy.run(SQUAD_PRIORITY, ally.getHealth(), ally.getMaxHealth(),
+                MainModCombat.estimateRetaliation(target, ally), ally.distanceTo(target),
+                attack.reach(), attack.damage(), attack.windup()).number(0);
     }
 
     @Nullable
@@ -78,13 +94,18 @@ public final class SwordsmanCoordination {
         return null;
     }
 
-    public int flankSide() {
-        return side;
+    public int flankRank() {
+        return rank;
+    }
+
+    public int squadSize() {
+        return size;
     }
 
     public void clear() {
         enemy = null;
         anchor = null;
-        side = 0;
+        rank = 0;
+        size = 0;
     }
 }

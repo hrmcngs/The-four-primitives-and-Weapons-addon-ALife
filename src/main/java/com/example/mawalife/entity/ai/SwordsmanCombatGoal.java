@@ -21,6 +21,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.RangedAttackMob;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -57,9 +58,16 @@ public final class SwordsmanCombatGoal extends Goal {
     private ItemStack attackWeapon = ItemStack.EMPTY;
     @Nullable private Attack preparedAttack;
     @Nullable private Attack committedAttack;
+    @Nullable private LivingEntity committedTarget;
+    @Nullable private Attack availableCharge;
+    @Nullable private Attack chargingAttack;
+    private long chargeReadyAt;
+    private long nextChargeAt;
+    private double enemyReach;
     private boolean committedDash;
     private boolean guardMotion;
     private boolean dashMotion;
+    private boolean dodgeMotion;
     private long nextDashAt;
     private long refreshAttackAt;
     @Nullable private Vec3 progressPosition;
@@ -71,12 +79,17 @@ public final class SwordsmanCombatGoal extends Goal {
     @Nullable private Projectile incomingShot;
     private long strikeAt;
     private long recoverUntil;
+    private long nextThreatSample;
+    private ItemStack enemyWeapon = ItemStack.EMPTY;
+    private double retaliationDamage;
     private long guardUntil;
     private long nextGuardAt;
     private long nextDodgeAt;
     private long dodgeUntil;
     private long nextPathAt;
     private long nextZigzagTurn;
+    private long movementBegan;
+    private double travelSpeed = 1.0;
     private long nextProjectileCheck;
     private long squadFlankStartedAt = -1;
     private long squadFlankBlockedUntil;
@@ -91,7 +104,7 @@ public final class SwordsmanCombatGoal extends Goal {
     @Override
     public boolean canUse() {
         LivingEntity target = mob.getTarget();
-        return (target != null && mob.canAttack(target)) || findIncomingShot(mob.level().getGameTime()) != null;
+        return committedAttack != null || (target != null && mob.canAttack(target)) || findIncomingShot(mob.level().getGameTime()) != null;
     }
 
     @Override
@@ -109,11 +122,15 @@ public final class SwordsmanCombatGoal extends Goal {
         activeTarget = null;
         resetObservation();
         clearStrike();
+        chargingAttack = null;
         preparedAttack = null;
+        nextThreatSample = 0;
+        enemyWeapon = ItemStack.EMPTY;
         attackWeapon = ItemStack.EMPTY;
         searchStartedAt = -1;
         squadFlankStartedAt = -1;
         squadFlankBlockedUntil = 0;
+        nextZigzagTurn = 0;
         nextPathAt = 0;
         guardUntil = 0;
         combo = 0;
@@ -122,10 +139,14 @@ public final class SwordsmanCombatGoal extends Goal {
 
     public boolean tryGuard(LivingEntity attacker) {
         boolean matching = attacker == activeTarget && mob.getTarget() == attacker;
-        if (!matching) {
-            return false;
-        }
         long now = mob.level().getGameTime();
+        if (chargingAttack != null && now >= nextGuardAt
+                && MainModCombat.usesMotion(mob.getMainHandItem(), AttackSlot.SHIFT_RIGHT_CLICK, "guard")) {
+            chargingAttack = null;
+            beginGuard(now);
+            return true;
+        }
+        if (!matching) return false;
         Action response = policy.run(GUARD_ON_HIT, flag(matching),
                 flag(mob.getMainHandItem().getItem() instanceof SwordItem), flag(MainModCombat.isStaggered(mob)),
                 flag(now < guardUntil), flag(now >= nextGuardAt && MainModCombat.usesMotion(
@@ -136,6 +157,11 @@ public final class SwordsmanCombatGoal extends Goal {
             return true;
         }
         return response == Action.HOLD_GUARD;
+    }
+
+    public boolean canGuardProjectile() {
+        return mob.level().getGameTime() < guardUntil
+                && MainModCombat.usesMotion(mob.getMainHandItem(), AttackSlot.SHIFT_RIGHT_CLICK, "guard");
     }
 
     public float guardDamageScale() {
@@ -154,6 +180,11 @@ public final class SwordsmanCombatGoal extends Goal {
     @Override
     public void tick() {
         long now = mob.level().getGameTime();
+        if (committedAttack != null && committedTarget != null) {
+            finishStrike(committedTarget, now);
+            return;
+        }
+
         LivingEntity target = mob.getTarget();
         if (target != activeTarget) {
             stop();
@@ -162,15 +193,14 @@ public final class SwordsmanCombatGoal extends Goal {
         }
 
         if (MainModCombat.isStaggered(mob)) {
-            clearStrike();
+            chargingAttack = null;
             guardUntil = 0;
             stopMoving();
             return;
         }
 
         Projectile shot = findIncomingShot(now);
-        if (shot != null && dodge(shot, now)) {
-            clearStrike();
+        if (chargingAttack == null && shot != null && dodge(shot, now)) {
             guardUntil = 0;
             incomingShot = null;
             if (target == null) {
@@ -183,10 +213,7 @@ public final class SwordsmanCombatGoal extends Goal {
         }
 
         if (!mob.canSeeCombatTarget(target)) {
-            if (committedAttack != null) {
-                clearStrike();
-                recoverUntil = Math.max(recoverUntil, now + 6);
-            }
+            chargingAttack = null;
             resetObservation();
             guardUntil = 0;
             Vec3 lastSeen = mob.getLastKnownTargetPos();
@@ -205,14 +232,15 @@ public final class SwordsmanCombatGoal extends Goal {
         searchStartedAt = -1;
         observe(target, now);
         if (preparedAttack == null || !ItemStack.matches(attackWeapon, mob.getMainHandItem()) || now >= refreshAttackAt) {
-            if (committedAttack != null && !ItemStack.matches(attackWeapon, mob.getMainHandItem())) {
-                clearStrike();
-                recoverUntil = now + 6;
+            if (!ItemStack.matches(attackWeapon, mob.getMainHandItem())) {
+                chargingAttack = null;
             }
             attackWeapon = mob.getMainHandItem().copy();
             preparedAttack = MainModCombat.attack(policy, attackWeapon, combo, false);
+            availableCharge = MainModCombat.chargedAttack(attackWeapon);
             guardMotion = MainModCombat.usesMotion(attackWeapon, AttackSlot.SHIFT_RIGHT_CLICK, "guard");
             dashMotion = MainModCombat.usesMotion(attackWeapon, AttackSlot.DASH, "dash_rush");
+            dodgeMotion = MainModCombat.usesMotion(attackWeapon, AttackSlot.RIGHT_CLICK, "dodge") || dashMotion;
             refreshAttackAt = now + 40;
         }
 
@@ -230,47 +258,138 @@ public final class SwordsmanCombatGoal extends Goal {
                 && target.getUseItem().getItem() instanceof ProjectileWeaponItem);
         boolean dashFollowUp = policy.run(DASH_AFTER_DODGE, flag(dodgeUntil > 0), now - dodgeUntil).test(0);
         boolean canDash = now >= nextDashAt && dashMotion;
+        if (now >= nextThreatSample || !ItemStack.matches(enemyWeapon, target.getMainHandItem())) {
+            enemyWeapon = target.getMainHandItem().copy();
+            retaliationDamage = MainModCombat.estimateRetaliation(target, mob);
+            enemyReach = MainModCombat.weaponReach(target) + mob.getBbWidth() * 0.5;
+            nextThreatSample = now + 10;
+        }
+        double enemyAttackDelay = target instanceof Player player ? player.getCurrentItemAttackStrengthDelay() : 0;
+        double enemyAttackStrength = target instanceof Player player ? player.getAttackStrengthScale(0) : 1;
+        if (chargingAttack != null) {
+            handleCharge(target, shot, distance, radius, now);
+            return;
+        }
+
+        Attack charge = now >= nextChargeAt ? availableCharge : null;
+        boolean repositioning = enemyAttackDelay > 0 && distance <= enemyReach + 2
+                && canStepToward(horizontalDirection(mob.position().subtract(target.position())), 1.4);
         Action action = policy.run(COMBAT_ACTION, distance, Math.abs(target.getY() - mob.getY()), reach,
                 projected, closing, lateral, mob.getHealth() / mob.getMaxHealth(),
                 flag(target instanceof Creeper creeper && creeper.getSwellDir() > 0),
                 flag(target.swinging), target.swingTime, flag(target.swinging && mob.isInFieldOfView(target.position())),
                 flag(target.isBlocking()), flag(target.isBlocking() && facingMob(target)), flag(ranged),
                 flag(ready), flag(now >= nextGuardAt && guardMotion), flag(now < guardUntil), flag(committedAttack != null),
-                flag(canDash), flag(dashFollowUp), flag(mob.onGround())).action();
+                flag(canDash), flag(dashFollowUp), flag(mob.onGround()), flag(mob.isAggressive()),
+                mob.getHealth(), retaliationDamage, enemyAttackDelay, enemyAttackStrength,
+                target.getHealth() + target.getAbsorptionAmount(), effectiveDamage(preparedAttack, target),
+                attackWindup(preparedAttack), preparedAttack.recovery(), enemyReach,
+                mob.getAttributeValue(Attributes.MOVEMENT_SPEED), flag(repositioning),
+                charge == null ? 0 : effectiveDamage(charge, target),
+                charge == null ? 0 : charge.reach() + radius, 15).action();
 
-        if (action == Action.WINDUP) {
-            finishStrike(target, now);
-            return;
-        }
         if (action == Action.HOLD_GUARD) {
             return;
         }
-        if (committedAttack != null) {
-            clearStrike();
-            recoverUntil = now + 6;
+        mob.getLookControl().setLookAt(target, 24.0f, 22.0f);
+        if (movement != null && !mob.getNavigation().isDone()
+                && policy.run(KEEP_MOVING, movement.ordinal(), action.ordinal(), now - movementBegan).test(0)) {
+            return;
         }
-        mob.getLookControl().setLookAt(target, 45.0f, 45.0f);
-        if (trySquadFlank(action, target, distance, now)) {
+        if (!(action == Action.STRIKE && effectiveDamage(preparedAttack, target)
+                >= target.getHealth() + target.getAbsorptionAmount()) && trySquadFlank(action, target, distance, now)) {
             return;
         }
 
         switch (action) {
             case GUARD -> beginGuard(now);
-            case STRIKE -> beginStrike(target, preparedAttack, now, false);
+            case STRIKE -> beginStrike(target, preparedAttack, now, false, attackWindup(preparedAttack));
+            case CHARGE -> {
+                stopMoving();
+                chargingAttack = charge;
+                policy.run(CHARGE_PARAMETERS);
+                chargeReadyAt = now + (long) policy.number(0);
+                nextChargeAt = now + (long) policy.number(2);
+                mob.playSound(SoundEvents.ARMOR_EQUIP_IRON, 0.6f, 0.65f);
+            }
             case DASH -> {
                 Attack dash = MainModCombat.attack(policy, attackWeapon, combo, true);
                 if (distance <= dash.reach() + radius) {
-                    beginStrike(target, dash, now, true);
+                    beginStrike(target, dash, now, true, attackWindup(dash));
                     nextDashAt = now + (long) policy.run(DASH_PARAMETERS, flag(false)).number(0);
                 } else {
                     approach(target, now);
                 }
             }
-            case HOLD -> stopMoving();
+            case HOLD, WATCH -> stopMoving();
             case APPROACH -> approach(target, now);
             case RETREAT, FLANK, ZIGZAG -> maneuver(action, target, now);
             default -> throw new IllegalStateException("Unexpected combat action " + action);
         }
+    }
+
+    private int attackWindup(Attack attack) {
+        var speed = mob.getAttribute(Attributes.ATTACK_SPEED);
+        if (speed == null) return attack.windup();
+        return Math.max(3, (int) Math.ceil(attack.windup() * Math.max(0.65, Math.min(1.8, 1.6 / Math.max(0.1, speed.getValue())))));
+    }
+
+    private double effectiveDamage(Attack attack, LivingEntity target) {
+        float damage = DamageCalculator.calculateDamage(mob, target, attack.damage(), attackWeapon);
+        double toughness = target.getAttribute(Attributes.ARMOR_TOUGHNESS) == null
+                ? 0 : target.getAttributeValue(Attributes.ARMOR_TOUGHNESS);
+        float armored = net.minecraft.world.damagesource.CombatRules.getDamageAfterAbsorb(
+                damage, target.getArmorValue(), (float) toughness);
+        var resistance = target.getEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE);
+        return resistance == null ? armored : armored * Math.max(0, 1 - 0.2 * (resistance.getAmplifier() + 1));
+    }
+
+    private void handleCharge(LivingEntity target, @Nullable Projectile shot, double distance, double radius, long now) {
+        Attack charge = chargingAttack;
+        policy.run(CHARGE_PARAMETERS);
+        int releaseWindup = (int) policy.number(1);
+        boolean frontalSwing = target.swinging && target.swingTime <= 3 && distance <= enemyReach + 0.65
+                && mob.isInFieldOfView(target.position());
+        var attackSpeed = target.getAttribute(Attributes.ATTACK_SPEED);
+        double hitEstimate = attackSpeed == null ? 5 : Math.max(1, 10 / Math.max(0.25, attackSpeed.getValue()) - target.swingTime);
+        boolean lethal = effectiveDamage(charge, target) >= target.getHealth() + target.getAbsorptionAmount();
+        boolean reachable = distance <= charge.reach() + radius && Math.abs(mob.getY() - target.getY()) < 1.6
+                && !target.isBlocking();
+        boolean safe = policy.run(SAFE_TO_COMMIT, mob.getHealth(), retaliationDamage).test(0);
+        Action response = policy.run(CHARGE_RESPONSE, flag(frontalSwing || shot != null), flag(shot != null),
+                hitEstimate, releaseWindup, flag(lethal), flag(reachable), flag(now >= chargeReadyAt),
+                flag(safe)).action();
+        if (response == Action.CHARGE) {
+            mob.getLookControl().setLookAt(target, 24.0f, 22.0f);
+            return;
+        }
+
+        chargingAttack = null;
+        if (response == Action.RELEASE) {
+            beginStrike(target, charge, now, false, releaseWindup);
+        } else {
+            Vec3 threatDirection = shot == null ? target.position().subtract(mob.position()) : shot.getDeltaMovement();
+            if ((frontalSwing || shot != null) && !(dodgeMotion && dodge(threatDirection, now))) {
+                if (guardMotion && now >= nextGuardAt && (shot == null || mob.isInFieldOfView(shot.position()))) {
+                    beginGuard(now);
+                } else {
+                    maneuver(Action.RETREAT, target, now);
+                }
+            }
+        }
+    }
+
+    public boolean canChangeTarget() {
+        return committedAttack == null && chargingAttack == null;
+    }
+
+    public double targetPreference(LivingEntity target) {
+        ItemStack weapon = mob.getMainHandItem();
+        Attack attack = MainModCombat.attack(policy, weapon, 0, false);
+        double damage = DamageCalculator.calculateDamage(mob, target, attack.damage(), weapon);
+        return policy.run(TARGET_PRIORITY, target.getHealth() + target.getAbsorptionAmount(), damage,
+                mob.distanceTo(target), attack.reach(), mob.getHealth(),
+                MainModCombat.estimateRetaliation(target, mob)).number(0);
     }
 
     private boolean trySquadFlank(Action action, LivingEntity target, double distance, long now) {
@@ -283,7 +402,7 @@ public final class SwordsmanCombatGoal extends Goal {
 
         policy.run(SQUAD_FLANK, action.ordinal(), mob.getX() - target.getX(), mob.getZ() - target.getZ(),
                 anchor.getX() - target.getX(), anchor.getZ() - target.getZ(),
-                coordination.flankSide(), distance);
+                coordination.flankRank(), coordination.squadSize(), distance, flag(movement == Action.TEAM_FLANK));
         if (!policy.test(0)) {
             squadFlankStartedAt = -1;
             return false;
@@ -355,16 +474,17 @@ public final class SwordsmanCombatGoal extends Goal {
         return target.position().add(policy.number(0), 0, policy.number(1));
     }
 
-    private void beginStrike(LivingEntity target, Attack attack, long now, boolean dash) {
+    private void beginStrike(LivingEntity target, Attack attack, long now, boolean dash, int windup) {
         stopMoving();
-        double lead = policy.run(STRIKE_LEAD, attack.windup()).number(0);
+        double lead = policy.run(STRIKE_LEAD, windup).number(0);
         strikeDirection = horizontalDirection(predict(target, lead, 1.1).subtract(mob.position()));
         if (strikeDirection.lengthSqr() == 0) {
             strikeDirection = horizontalDirection(mob.getLookAngle());
         }
         committedAttack = attack;
+        committedTarget = target;
         committedDash = dash;
-        strikeAt = now + attack.windup();
+        strikeAt = now + windup;
         mob.playSound(SoundEvents.ARMOR_EQUIP_IRON, 0.55f, dash ? 0.75f : 1.0f);
         if (mob.level() instanceof ServerLevel level) {
             level.sendParticles(dash ? ParticleTypes.CRIT : ParticleTypes.ENCHANT,
@@ -397,7 +517,8 @@ public final class SwordsmanCombatGoal extends Goal {
         boolean sameHeight = target.getBoundingBox().maxY >= mob.getY() + 0.2
                 && target.getBoundingBox().minY <= mob.getY() + mob.getBbHeight();
         mob.swing(InteractionHand.MAIN_HAND);
-        if (sameHeight && attack.hits(policy, forward, lateral, target.getBbWidth() * 0.5)) {
+        if (sameHeight && target.isAlive() && mob.canAttack(target) && mob.getSensing().hasLineOfSight(target)
+                && ItemStack.matches(attackWeapon, mob.getMainHandItem()) && attack.hits(policy, forward, lateral, target.getBbWidth() * 0.5)) {
             ItemStack weapon = mob.getMainHandItem();
             if (weapon.isEmpty()) {
                 mob.doHurtTarget(target);
@@ -414,6 +535,7 @@ public final class SwordsmanCombatGoal extends Goal {
 
     private void clearStrike() {
         committedAttack = null;
+        committedTarget = null;
         strikeDirection = null;
         committedDash = false;
     }
@@ -435,15 +557,17 @@ public final class SwordsmanCombatGoal extends Goal {
             return;
         }
 
+        double distance = mob.distanceTo(target);
         if (action == Action.ZIGZAG && now >= nextZigzagTurn) {
-            flankSide = -flankSide;
-            nextZigzagTurn = now + (long) policy.run(ZIGZAG_TURN_DELAY).number(0);
+            long delay = (long) policy.run(ZIGZAG_TURN_DELAY, distance).number(0);
+            if (nextZigzagTurn != 0 && delay > 0) flankSide = -flankSide;
+            nextZigzagTurn = delay > 0 ? now + delay : 0;
         }
         Vec3 origin = mob.position();
         Vec3 predicted = predict(target, pursuitLead(target), 1.4);
         Vec3 facing = horizontalDirection(target.getLookAngle());
         policy.run(MANEUVER, action.ordinal(), predicted.x - origin.x, predicted.z - origin.z,
-                facing.x, facing.z, mob.distanceTo(target), closing, lateral, flankSide, failedPaths);
+                facing.x, facing.z, distance, closing, lateral, flankSide, failedPaths);
         double targetHeight = predicted.y - origin.y;
         Vec3 offset = new Vec3(policy.number(0), action == Action.FLANK ? targetHeight : 0, policy.number(1));
         Vec3 alternative = new Vec3(policy.number(2), action == Action.RETREAT ? 0 : targetHeight, policy.number(3));
@@ -470,7 +594,7 @@ public final class SwordsmanCombatGoal extends Goal {
             return;
         }
         moveTo(action, destination, speed, now, action == Action.RETREAT ? null : target);
-        if (failedPaths > 0 && action != Action.RETREAT) {
+        if (failedPaths == 2 && action != Action.RETREAT) {
             flankSide = -flankSide;
         }
     }
@@ -497,38 +621,51 @@ public final class SwordsmanCombatGoal extends Goal {
             lastProgressAt = now;
         }
         boolean stuck = policy.test(2);
+        travelSpeed = policy.run(TRAVEL_SPEED, travelSpeed, speed, flag(action == Action.RETREAT)).number(0);
         if (route == Action.KEEP_PATH) {
-            navigation.setSpeedModifier(speed);
-            mob.setSprinting(speed >= 1.2);
+            navigation.setSpeedModifier(travelSpeed);
+            updateSprint();
             nextPathAt = now + 4;
             return;
         }
 
-        movement = action;
-        pathDestination = destination;
         if (stuck) {
             navigation.stop();
             lastProgressAt = now;
         }
-        boolean found = switch (route) {
+        var path = switch (route) {
             case DETOUR -> {
                 Vec3 detour = DefaultRandomPos.getPosTowards(mob, 5, 3, target.position(), Math.PI / 2);
-                yield detour != null && navigation.moveTo(detour.x, detour.y, detour.z, speed);
+                yield detour == null ? null : navigation.createPath(BlockPos.containing(detour), 1);
             }
-            case DIRECT -> navigation.moveTo(target, speed);
-            case WAYPOINT -> navigation.moveTo(destination.x, destination.y, destination.z, speed);
+            case DIRECT -> navigation.createPath(target, 1);
+            case WAYPOINT -> navigation.createPath(BlockPos.containing(destination), 1);
             default -> throw new IllegalStateException("Unexpected path action " + route);
         };
 
-        policy.run(ROUTE_FEEDBACK, flag(found), flag(found && navigation.getPath().canReach()), failedPaths);
+        boolean found = path != null && (path.canReach() || navigation.isDone())
+                && navigation.moveTo(path, travelSpeed);
+        if (found) {
+            if (movement != action) movementBegan = now;
+            movement = action;
+            pathDestination = destination;
+            updateSprint();
+        } else if (navigation.isDone()) {
+            mob.setSprinting(false);
+        }
+        policy.run(ROUTE_FEEDBACK, flag(found), flag(found && path.canReach()), failedPaths);
         failedPaths = (int) policy.number(0);
         nextPathAt = now + (long) policy.number(1);
-        mob.setSprinting(found && speed >= 1.2);
+    }
+
+    private void updateSprint() {
+        mob.setSprinting(travelSpeed >= (mob.isSprinting() ? 1.15 : 1.23));
     }
 
     private void stopMoving() {
         mob.getNavigation().stop();
         mob.setSprinting(false);
+        travelSpeed = 1.0;
         movement = null;
         pathDestination = null;
         progressPosition = null;
@@ -579,7 +716,11 @@ public final class SwordsmanCombatGoal extends Goal {
     }
 
     private boolean dodge(Projectile shot, long now) {
-        Vec3 motion = shot.getDeltaMovement();
+        return dodge(shot.getDeltaMovement(), now);
+    }
+
+    private boolean dodge(Vec3 motion, long now) {
+        if (now < nextDodgeAt || !mob.onGround()) return false;
         policy.run(DODGE_DIRECTION, motion.x, motion.z, flankSide);
         Vec3 side = new Vec3(policy.number(0), 0, policy.number(1));
         if (side.lengthSqr() < 0.01) {

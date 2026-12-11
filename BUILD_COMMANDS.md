@@ -19,13 +19,15 @@ chmod +x ./gradlew
 
 | 目的 | macOS / Linux | Windows |
 |------|---------------|---------|
-| MOD の jar をビルド | `./gradlew build` | `gradlew.bat build` |
+| MOD の jar をビルド | `./maw build` | `maw.bat build` |
 | ビルド成果物を削除 | `./gradlew clean` | `gradlew.bat clean` |
 | クリーン → ビルド | `./gradlew clean build` | `gradlew.bat clean build` |
 | 成果物のみ作成（テスト省略） | `./gradlew assemble` | `gradlew.bat assemble` |
 | テストのみ実行 | `./gradlew test` | `gradlew.bat test` |
 
 ビルド成果物は [build/libs/](build/libs/) に出力されます。
+`build` と `run` は Gradle オプションを受け取ります。たとえば、依存関係がキャッシュ済みなら
+`./maw build --offline` でビルドできます。
 
 ---
 
@@ -33,7 +35,7 @@ chmod +x ./gradlew
 
 | 目的 | macOS / Linux | Windows |
 |------|---------------|---------|
-| クライアント起動 | `./gradlew runClient` | `gradlew.bat runClient` |
+| クライアント起動 | `./maw run` | `maw.bat run` |
 | サーバー起動 | `./gradlew runServer` | `gradlew.bat runServer` |
 | データ生成 | `./gradlew runData` | `gradlew.bat runData` |
 | ゲームテスト実行 | `./gradlew runGameTestServer` | `gradlew.bat runGameTestServer` |

@@ -82,7 +82,7 @@
          (stuck (and same-mode (or navigation-stuck (and (not progress) (>= stalled-ticks 16))))))
     (values
       (cond
-        ((and same-mode (not navigation-done) (not stuck) (< destination-shift-squared 1)) :keep-path)
+        ((and same-mode (not navigation-done) (not stuck) (< destination-shift-squared 2.25)) :keep-path)
         ((and has-target (= failures 2)) :detour)
         ((and has-target direct-mode (or stuck (= failures 1))) :direct)
         (t :waypoint))
@@ -90,7 +90,7 @@
 
 (defun route-feedback (found complete failures)
   (values (if (or complete (= failures 2)) 0 (+ failures 1))
-          (if found 7 5)))
+          (if found 9 5)))
 
 (defun maneuver-route (action primary-open secondary-open failures)
   (cond
@@ -100,5 +100,16 @@
     ((eq action :retreat) :detour)
     (t :direct)))
 
-(defun zigzag-turn-delay ()
-  16)
+(defun zigzag-turn-delay (distance)
+  (if (> distance 5) 23 0))
+
+(defun keep-moving (current requested elapsed)
+  (and (< elapsed 10)
+       (or (eq requested :hold)
+           (and (or (eq requested :approach) (eq requested :zigzag) (eq requested :flank))
+                (not (eq current :retreat))
+                (not (eq current requested))))))
+
+(defun travel-speed (previous requested urgent)
+  (let* ((step (if urgent 0.18 0.08)))
+    (+ previous (max (- step) (min step (- requested previous))))))

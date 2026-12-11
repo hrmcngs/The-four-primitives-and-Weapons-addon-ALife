@@ -6,10 +6,15 @@ import java.lang.reflect.Method;
 
 import javax.annotation.Nullable;
 
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
+import the_four_primitives_and_weapons.damage.ElementalDamageUtils;
 import the_four_primitives_and_weapons.skill.PlayerSkillData.AttackSlot;
 import the_four_primitives_and_weapons.skill.SkillRegistry;
 import the_four_primitives_and_weapons.skill.WeaponTypeRegistry;
@@ -46,7 +51,7 @@ final class MainModCombat {
     static Attack attack(CombatPolicy.Context policy, ItemStack weapon, int combo, boolean dash) {
         var type = WeaponTypeRegistry.getTypeForItem(weapon);
         if (RULES != null) {
-            return RULES.attack(type == null ? null : type.getId(), combo, dash);
+            return RULES.attack(type == null ? null : type.getId(), combo, false, dash);
         }
 
         // 7-test exposes motion data but predates EnemyAttackRules.
@@ -62,6 +67,51 @@ final class MainModCombat {
                 flag("spin_slash".equals(motion) || "horizontal_slash".equals(motion)));
         return new Attack(policy.number(0), (float) policy.number(1), (int) policy.number(2), (int) policy.number(3),
                 policy.number(4), policy.number(5), null);
+    }
+
+    @Nullable
+    static Attack chargedAttack(ItemStack weapon) {
+        var type = WeaponTypeRegistry.getTypeForItem(weapon);
+        if (weapon.isEmpty() || (type == null && !(weapon.getItem() instanceof SwordItem))
+                || "none".equals(motionFor(weapon, AttackSlot.CHARGED, "horizontal_slash"))) {
+            return null;
+        }
+        if (RULES != null) {
+            return RULES.attack(type == null ? null : type.getId(), 0, true, false);
+        }
+        return new Attack(3.4, 16, 18, 24, 0, 0.65, null);
+    }
+
+    static double weaponReach(LivingEntity entity) {
+        ItemStack weapon = entity.getMainHandItem();
+        var type = WeaponTypeRegistry.getTypeForItem(weapon);
+        if (RULES != null && (type != null || weapon.getItem() instanceof SwordItem)) {
+            return RULES.attack(type == null ? null : type.getId(), 0, false, false).reach();
+        }
+        return entity instanceof net.minecraft.world.entity.player.Player ? 3.0 : 2.2;
+    }
+
+    static double estimateRetaliation(LivingEntity attacker, LivingEntity defender) {
+        ItemStack weapon = attacker.getMainHandItem();
+        var attackDamage = attacker.getAttribute(Attributes.ATTACK_DAMAGE);
+        double damage = attackDamage == null ? 0 : attackDamage.getValue();
+        var type = WeaponTypeRegistry.getTypeForItem(weapon);
+        if (type != null || weapon.getItem() instanceof SwordItem) {
+            String weaponType = type == null ? null : type.getId();
+            float skillDamage = RULES == null ? 16 : RULES.attack(weaponType, 0, true, false).damage();
+            double weaponDamage = weapon.getAttributeModifiers(EquipmentSlot.MAINHAND).get(Attributes.ATTACK_DAMAGE)
+                    .stream().filter(modifier -> modifier.getOperation() == AttributeModifier.Operation.ADDITION)
+                    .mapToDouble(AttributeModifier::getAmount).sum();
+            damage = Math.max(damage, skillDamage + weaponDamage);
+        }
+        damage += EnchantmentHelper.getDamageBonus(weapon, defender.getMobType());
+        // Damage-handling hooks apply effects to the world, so use a separate estimate here.
+        if (ElementalDamageUtils.hasElement(weapon)) {
+            float base = (float) damage;
+            damage += ElementalDamageUtils.scaleElementBonusByLevel(
+                    base * 0.35f, base, ElementalDamageUtils.getElementLevel(weapon));
+        }
+        return damage;
     }
 
     private static String motionFor(ItemStack weapon, AttackSlot slot, String fallback) {
@@ -104,8 +154,8 @@ final class MainModCombat {
             }
         }
 
-        Attack attack(String type, int combo, boolean dash) {
-            Object rule = invoke(choose, null, type, combo, false, dash);
+        Attack attack(String type, int combo, boolean charged, boolean dash) {
+            Object rule = invoke(choose, null, type, combo, charged, dash);
             return new Attack((Double) invoke(reach, rule), (Float) invoke(damage, rule),
                     (Integer) invoke(windup, rule), (Integer) invoke(recovery, rule), 0, 0, rule);
         }

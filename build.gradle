@@ -27,7 +27,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 // 前提modバージョンを変更したらここも揃えてください。
 // =====================================================================
 def mc_version    = '1.20.1'
-def forge_version = '1.20.1-47.1.0'
+def forge_version = '1.20.1-47.4.0'
 
 // 本体MOD (libs/local/... に配置するjarの artifact 名とバージョン)
 //   ファイル名は ${maw_artifact}-${maw_version}.jar になる。
@@ -93,6 +93,9 @@ minecraft {
 
     runs {
         client {
+            if (System.getProperty('os.name').startsWith('Mac')) {
+                jvmArg '-XstartOnFirstThread'
+            }
             workingDirectory project.file('run')
             commonProps.each { k, v -> property k, v }
         }
@@ -104,6 +107,17 @@ minecraft {
 }
 
 repositories {
+    mavenCentral()
+    maven {
+        url 'https://maven.minecraftforge.net'
+        metadataSources {
+            gradleMetadata()
+            mavenPom()
+            artifact()
+        }
+        content { includeGroup 'net.minecraftforge' }
+    }
+
     // libs/ をローカルMavenリポジトリとして扱う（fg.deobf 用）
     //   ファイル配置: libs/local/<group>/<name>/<version>/<name>-<version>.jar
     //   例: libs/local/the_four_primitives_and_weapons/1.20.1-test/the_four_primitives_and_weapons-1.20.1-test.jar
@@ -145,6 +159,9 @@ dependencies {
     //   含まれ、dev実行時に自動でロードされる。
     // =====================================================================
     implementation fg.deobf("local:${maw_artifact}:${maw_version}")
+
+    // Mob Battle Mod — 開発クライアントでMob同士の対戦をテスト。
+    runtimeOnly fg.deobf("curse.maven:mob-battle-mod-268746:6596542")
 
     // =====================================================================
     // Curios — 本体MODの任意依存（mods.toml の modId: curios_api）
