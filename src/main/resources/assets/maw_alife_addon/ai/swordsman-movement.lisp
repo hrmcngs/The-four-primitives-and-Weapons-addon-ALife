@@ -113,3 +113,11 @@
 (defun travel-speed (previous requested urgent)
   (let* ((step (if urgent 0.18 0.08)))
     (+ previous (max (- step) (min step (- requested previous))))))
+
+;; Signed forward and lateral input, relative to the opponent.
+(defun footwork (distance reach closing recovering)
+  (let* ((spacing (- distance (max 1.6 (- reach 0.25))))
+         (forward (max -0.7 (min (if recovering 0.1 0.48)
+                                (- (* spacing 0.55) (* closing 0.8))))))
+    (values (and (> distance 0.65) (<= distance (+ reach (if recovering 0.35 1.15))))
+            forward (if recovering 0.48 0.76))))

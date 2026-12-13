@@ -13,6 +13,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -321,9 +322,15 @@ public final class SwordsmanCombatGoal extends Goal {
                     approach(target, now);
                 }
             }
-            case HOLD, WATCH -> stopMoving();
+            case HOLD -> {
+                if (!stepWhileFacing(target, distance, reach, true)) stopMoving();
+            }
+            case WATCH -> stopMoving();
             case APPROACH -> approach(target, now);
-            case RETREAT, FLANK, ZIGZAG -> maneuver(action, target, now);
+            case ZIGZAG -> {
+                if (!stepWhileFacing(target, distance, reach, false)) maneuver(action, target, now);
+            }
+            case RETREAT, FLANK -> maneuver(action, target, now);
             default -> throw new IllegalStateException("Unexpected combat action " + action);
         }
     }
@@ -423,6 +430,39 @@ public final class SwordsmanCombatGoal extends Goal {
         Vec3 destination = target.position().add(policy.number(1), 0, policy.number(2));
         double speed = policy.number(3);
         moveTo(Action.TEAM_FLANK, destination, speed, now, target);
+        return true;
+    }
+
+    private boolean stepWhileFacing(LivingEntity target, double distance, double reach, boolean recovering) {
+        if (!mob.onGround() || mob.isInWaterOrBubble() || Math.abs(target.getY() - mob.getY()) > 0.65) {
+            return false;
+        }
+        Vec3 toward = horizontalDirection(target.position().subtract(mob.position()));
+        if (toward.lengthSqr() == 0) return false;
+
+        policy.run(FOOTWORK, distance, reach, closing, flag(recovering));
+        if (!policy.test(0)) return false;
+
+        double forward = policy.number(1);
+        double sideways = policy.number(2) * flankSide;
+        Vec3 side = new Vec3(toward.z, 0, -toward.x);
+        Vec3 step = toward.scale(forward).add(side.scale(sideways));
+        if (!canStepToward(step.normalize(), 0.65)) {
+            // Keep the chosen direction until it is blocked. Try the opposite side before pathfinding.
+            step = toward.scale(forward).subtract(side.scale(sideways));
+            if (!canStepToward(step.normalize(), 0.65)) return false;
+            flankSide = -flankSide;
+        }
+
+        if (movement != null || !mob.getNavigation().isDone()) stopMoving();
+        float facing = (float) (Math.atan2(-toward.x, toward.z) * Mth.RAD_TO_DEG);
+        float yaw = Mth.approachDegrees(mob.getYRot(), facing, 14.0f);
+        mob.setYRot(yaw);
+        float radians = yaw * Mth.DEG_TO_RAD;
+        double sin = Mth.sin(radians);
+        double cos = Mth.cos(radians);
+        mob.getMoveControl().strafe((float) (-sin * step.x + cos * step.z),
+                (float) (cos * step.x + sin * step.z));
         return true;
     }
 
