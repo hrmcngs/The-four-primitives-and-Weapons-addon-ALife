@@ -6,13 +6,15 @@ import com.example.mawalife.entity.ai.InvestigateGoal;
 import com.example.mawalife.entity.ai.NoiseKind;
 import com.example.mawalife.entity.ai.SwordsmanCombatGoal;
 import com.example.mawalife.entity.ai.SwordsmanCoordination;
-import com.example.mawalife.init.AddonItems;
 
 import javax.annotation.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
@@ -40,14 +42,28 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-import the_four_primitives_and_weapons.damage.ElementType;
-import the_four_primitives_and_weapons.damage.ElementalDamageUtils;
 
 import static com.example.mawalife.entity.ai.CombatPolicy.Function.*;
 import static com.example.mawalife.entity.ai.CombatPolicy.flag;
 
 /** 知覚した相手を追い、状況に応じて戦う中立の剣士。 */
 public class WanderingSwordsmanEntity extends PathfinderMob {
+
+    private static final EntityDataAccessor<Integer> HAIR_COLOR = SynchedEntityData.defineId(WanderingSwordsmanEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> EYE_COLOR = SynchedEntityData.defineId(WanderingSwordsmanEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> HAIR_LENGTH = SynchedEntityData.defineId(WanderingSwordsmanEntity.class, EntityDataSerializers.INT);
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(HAIR_COLOR, 0);
+        entityData.define(EYE_COLOR, 0);
+        entityData.define(HAIR_LENGTH, 0);
+    }
+
+    public int getHairColorIndex() { return entityData.get(HAIR_COLOR); }
+    public int getEyeColorIndex() { return entityData.get(EYE_COLOR); }
+    public int getHairLength() { return entityData.get(HAIR_LENGTH); }
 
     private static final String NBT_IS_SLIM = "IsSlim";
     private static final String NBT_COMBAT_STYLE = "CombatStyle";
@@ -83,17 +99,43 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
     private int isSlim = -1;
     private final boolean defaultAggressive;
     private boolean aggressive;
+    private boolean offhandAttackContext;
+
+    @Override
+    public ItemStack getMainHandItem() {
+        return offhandAttackContext ? super.getOffhandItem() : super.getMainHandItem();
+    }
+
+    public float strikeWithHand(LivingEntity target, InteractionHand hand, float baseDamage) {
+        ItemStack weapon = getItemInHand(hand);
+        boolean previous = offhandAttackContext;
+        offhandAttackContext = hand == InteractionHand.OFF_HAND;
+        try {
+            return the_four_primitives_and_weapons.util.DamageCalculator.dealDamage(this, target, baseDamage, weapon);
+        } finally {
+            offhandAttackContext = previous;
+        }
+    }
+
 
     public WanderingSwordsmanEntity(EntityType<? extends PathfinderMob> type, Level world) {
         super(type, world);
+        if (!world.isClientSide) {
+            entityData.set(HAIR_COLOR, random.nextInt(SwordsmanAppearance.HAIR.length));
+            entityData.set(EYE_COLOR, random.nextInt(SwordsmanAppearance.EYES.length));
+            entityData.set(HAIR_LENGTH, random.nextInt(SwordsmanAppearance.LENGTHS));
+        }
         this.defaultAggressive = this.random.nextBoolean();
         this.aggressive = this.defaultAggressive;
 
-        // アドオン自身の刀に本体の属性システムで風属性を焼き込む
-        ItemStack weapon = new ItemStack(AddonItems.GRAY_KATANA.get());
-        ElementalDamageUtils.setElement(weapon, ElementType.WIND, 3);
-        this.setItemInHand(InteractionHand.MAIN_HAND, weapon);
+        // Equipment is rolled once; vanilla HandItems NBT preserves both weapons.
+        if (!world.isClientSide) {
+            var loadout = SwordsmanLoadouts.roll(random.nextInt(SwordsmanLoadouts.TOTAL_WEIGHT));
+            setItemInHand(InteractionHand.MAIN_HAND, SwordsmanEquipment.create(loadout.main(), random));
+            setItemInHand(InteractionHand.OFF_HAND, SwordsmanEquipment.create(loadout.off(), random));
+        }
         this.setDropChance(EquipmentSlot.MAINHAND, 0.15f);
+        this.setDropChance(EquipmentSlot.OFFHAND, 0.15f);
 
         // 旅装（軽装）
         this.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.LEATHER_CHESTPLATE));
@@ -484,6 +526,9 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
     @Override
     public void addAdditionalSaveData(CompoundTag compound) {
         super.addAdditionalSaveData(compound);
+        compound.putInt("HairColor", getHairColorIndex());
+        compound.putInt("EyeColor", getEyeColorIndex());
+        compound.putInt("HairLength", getHairLength());
         compound.putInt(NBT_IS_SLIM, this.isSlim);
         compound.putString(NBT_COMBAT_STYLE, this.aggressive ? "aggressive" : "cautious");
     }
@@ -491,6 +536,9 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
     @Override
     public void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
+        if (compound.contains("HairColor", 3)) entityData.set(HAIR_COLOR, SwordsmanAppearance.clamp(compound.getInt("HairColor"), SwordsmanAppearance.HAIR.length));
+        if (compound.contains("EyeColor", 3)) entityData.set(EYE_COLOR, SwordsmanAppearance.clamp(compound.getInt("EyeColor"), SwordsmanAppearance.EYES.length));
+        if (compound.contains("HairLength", 3)) entityData.set(HAIR_LENGTH, SwordsmanAppearance.clamp(compound.getInt("HairLength"), SwordsmanAppearance.LENGTHS));
         this.aggressive = switch (compound.getString(NBT_COMBAT_STYLE)) {
             case "aggressive" -> true;
             case "cautious" -> false;

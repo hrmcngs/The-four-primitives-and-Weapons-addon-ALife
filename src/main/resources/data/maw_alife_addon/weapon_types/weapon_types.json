@@ -129,12 +129,6 @@
         "right_click": "dodge",
         "shift_right_click": "guard"
       }
-    },
-    "katana": {
-      "display_name": "刀",
-      "items": [
-        "maw_alife_addon:gray_katana"
-      ]
     }
   }
 }

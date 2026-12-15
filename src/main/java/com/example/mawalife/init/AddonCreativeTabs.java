@@ -14,7 +14,13 @@ public final class AddonCreativeTabs {
 
     @SubscribeEvent
     public static void buildContents(BuildCreativeModeTabContentsEvent event) {
-        if (isTab(event, "minecraft:combat")) event.accept(AddonItems.GRAY_KATANA.get().getDefaultInstance());
+if (isTab(event, "minecraft:combat")) {
+    event.accept(AddonItems.GRAY_KATANA.get());
+    event.accept(AddonItems.TANTO.get());
+    event.accept(AddonItems.KATANA.get());
+    event.accept(AddonItems.ODACHI.get());
+}
+
 
         if (isTab(event, "minecraft:spawn_eggs")) event.accept(AddonItems.WANDERING_SWORDSMAN_SPAWN_EGG.get().getDefaultInstance());
 

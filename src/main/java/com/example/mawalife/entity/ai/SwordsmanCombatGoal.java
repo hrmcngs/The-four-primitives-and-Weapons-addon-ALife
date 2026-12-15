@@ -57,6 +57,8 @@ public final class SwordsmanCombatGoal extends Goal {
     private long searchStartedAt = -1;
     private float searchYaw;
     private ItemStack attackWeapon = ItemStack.EMPTY;
+    private InteractionHand attackHand = InteractionHand.MAIN_HAND;
+    private boolean nextOffhand;
     @Nullable private Attack preparedAttack;
     @Nullable private Attack committedAttack;
     @Nullable private LivingEntity committedTarget;
@@ -232,11 +234,15 @@ public final class SwordsmanCombatGoal extends Goal {
 
         searchStartedAt = -1;
         observe(target, now);
-        if (preparedAttack == null || !ItemStack.matches(attackWeapon, mob.getMainHandItem()) || now >= refreshAttackAt) {
-            if (!ItemStack.matches(attackWeapon, mob.getMainHandItem())) {
+        if (preparedAttack == null) {
+            attackHand = nextOffhand && com.example.mawalife.entity.SwordsmanEquipment.canDualWield(mob.getMainHandItem(), mob.getOffhandItem())
+                    ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        }
+        if (preparedAttack == null || !ItemStack.matches(attackWeapon, mob.getItemInHand(attackHand)) || now >= refreshAttackAt) {
+            if (!ItemStack.matches(attackWeapon, mob.getItemInHand(attackHand))) {
                 chargingAttack = null;
             }
-            attackWeapon = mob.getMainHandItem().copy();
+            attackWeapon = mob.getItemInHand(attackHand).copy();
             preparedAttack = MainModCombat.attack(policy, attackWeapon, combo, false);
             availableCharge = MainModCombat.chargedAttack(attackWeapon);
             guardMotion = MainModCombat.usesMotion(attackWeapon, AttackSlot.SHIFT_RIGHT_CLICK, "guard");
@@ -556,13 +562,13 @@ public final class SwordsmanCombatGoal extends Goal {
         double lateral = offset.z * direction.x - offset.x * direction.z;
         boolean sameHeight = target.getBoundingBox().maxY >= mob.getY() + 0.2
                 && target.getBoundingBox().minY <= mob.getY() + mob.getBbHeight();
-        mob.swing(InteractionHand.MAIN_HAND);
+        mob.swing(attackHand);
         if (sameHeight && target.isAlive() && mob.canAttack(target) && mob.getSensing().hasLineOfSight(target)
-                && ItemStack.matches(attackWeapon, mob.getMainHandItem()) && attack.hits(policy, forward, lateral, target.getBbWidth() * 0.5)) {
-            ItemStack weapon = mob.getMainHandItem();
+                && ItemStack.matches(attackWeapon, mob.getItemInHand(attackHand)) && attack.hits(policy, forward, lateral, target.getBbWidth() * 0.5)) {
+            ItemStack weapon = mob.getItemInHand(attackHand);
             if (weapon.isEmpty()) {
                 mob.doHurtTarget(target);
-            } else if (DamageCalculator.dealDamage(mob, target, attack.damage(), weapon) > 0) {
+            } else if (mob.strikeWithHand(target, attackHand, attack.damage()) > 0) {
                 DamageCalculator.applyNormalKnockback(mob, target, weapon);
             }
             combo = (combo + 1) % 3;
@@ -570,6 +576,7 @@ public final class SwordsmanCombatGoal extends Goal {
             combo = 0;
         }
         preparedAttack = null;
+        nextOffhand = attackHand == InteractionHand.MAIN_HAND;
         recoverUntil = now + attack.recovery();
     }
 

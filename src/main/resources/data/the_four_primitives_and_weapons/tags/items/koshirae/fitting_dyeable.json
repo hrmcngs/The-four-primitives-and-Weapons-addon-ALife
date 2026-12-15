@@ -1,5 +1,8 @@
 {
   "replace": false,
   "values": [
+    "maw_alife_addon:tanto",
+    "maw_alife_addon:katana",
+    "maw_alife_addon:odachi"
   ]
 }

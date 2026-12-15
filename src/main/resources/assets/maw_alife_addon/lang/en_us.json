@@ -6,5 +6,8 @@
   "item.maw_alife_addon.sample_tyokuto": "Sample Straight Sword",
   "item.maw_alife_addon.gray_katana": "gray_katana",
   "entity.maw_alife_addon.wandering_swordsman": "Wandering Swordsman",
-  "item.maw_alife_addon.wandering_swordsman_spawn_egg": "Wandering Swordsman Spawn Egg"
+  "item.maw_alife_addon.wandering_swordsman_spawn_egg": "Wandering Swordsman Spawn Egg",
+  "item.maw_alife_addon.tanto": "Tanto",
+  "item.maw_alife_addon.katana": "Katana",
+  "item.maw_alife_addon.odachi": "Odachi"
 }

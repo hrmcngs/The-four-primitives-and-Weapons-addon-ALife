@@ -38,7 +38,14 @@ final class MainModCombat {
         }
     }
 
-    private MainModCombat() {}
+private MainModCombat() {}
+
+private static String npcWeaponType(ItemStack weapon) {
+    if (weapon.is(com.example.mawalife.init.AddonItems.ODACHI.get())) return "greatsword";
+    var type = WeaponTypeRegistry.getTypeForItem(weapon);
+    return type == null ? null : type.getId();
+}
+
 
     static boolean usesMotion(ItemStack weapon, AttackSlot slot, String motion) {
         return weapon.getItem() instanceof SwordItem && motion.equals(motionFor(weapon, slot, motion));
@@ -51,7 +58,7 @@ final class MainModCombat {
     static Attack attack(CombatPolicy.Context policy, ItemStack weapon, int combo, boolean dash) {
         var type = WeaponTypeRegistry.getTypeForItem(weapon);
         if (RULES != null) {
-            return RULES.attack(type == null ? null : type.getId(), combo, false, dash);
+            return RULES.attack(npcWeaponType(weapon), combo, false, dash);
         }
 
         // 7-test exposes motion data but predates EnemyAttackRules.
@@ -77,7 +84,7 @@ final class MainModCombat {
             return null;
         }
         if (RULES != null) {
-            return RULES.attack(type == null ? null : type.getId(), 0, true, false);
+            return RULES.attack(npcWeaponType(weapon), 0, true, false);
         }
         return new Attack(3.4, 16, 18, 24, 0, 0.65, null);
     }
@@ -86,7 +93,7 @@ final class MainModCombat {
         ItemStack weapon = entity.getMainHandItem();
         var type = WeaponTypeRegistry.getTypeForItem(weapon);
         if (RULES != null && (type != null || weapon.getItem() instanceof SwordItem)) {
-            return RULES.attack(type == null ? null : type.getId(), 0, false, false).reach();
+            return RULES.attack(npcWeaponType(weapon), 0, false, false).reach();
         }
         return entity instanceof net.minecraft.world.entity.player.Player ? 3.0 : 2.2;
     }
@@ -97,7 +104,7 @@ final class MainModCombat {
         double damage = attackDamage == null ? 0 : attackDamage.getValue();
         var type = WeaponTypeRegistry.getTypeForItem(weapon);
         if (type != null || weapon.getItem() instanceof SwordItem) {
-            String weaponType = type == null ? null : type.getId();
+            String weaponType = npcWeaponType(weapon);
             float skillDamage = RULES == null ? 16 : RULES.attack(weaponType, 0, true, false).damage();
             double weaponDamage = weapon.getAttributeModifiers(EquipmentSlot.MAINHAND).get(Attributes.ATTACK_DAMAGE)
                     .stream().filter(modifier -> modifier.getOperation() == AttributeModifier.Operation.ADDITION)

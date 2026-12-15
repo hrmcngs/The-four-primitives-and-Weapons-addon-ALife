@@ -15,6 +15,16 @@ public final class AddonEntityRenderers {
     private AddonEntityRenderers() {}
 
     @SubscribeEvent
+    public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(SwordsmanHairLayer.LAYER, SwordsmanHairLayer::definition);
+    }
+
+    @SubscribeEvent
+    public static void reload(net.minecraftforge.client.event.RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> SwordsmanSkins.clear());
+    }
+
+    @SubscribeEvent
     public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(AddonEntities.WANDERING_SWORDSMAN.get(), WanderingSwordsmanRenderer::new);
     }

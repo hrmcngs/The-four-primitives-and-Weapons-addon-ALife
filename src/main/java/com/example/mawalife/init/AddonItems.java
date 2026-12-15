@@ -27,6 +27,13 @@ public class AddonItems {
     public static final DeferredRegister<Item> REGISTRY =
         DeferredRegister.create(ForgeRegistries.ITEMS, MawAlifeAddon.MODID);
 
+public static final RegistryObject<Item> TANTO = REGISTRY.register("tanto",
+    () -> new com.example.mawalife.item.SwordsmanBladeItem(1, -1.6f));
+public static final RegistryObject<Item> KATANA = REGISTRY.register("katana",
+    () -> new com.example.mawalife.item.SwordsmanBladeItem(3, -2.4f));
+public static final RegistryObject<Item> ODACHI = REGISTRY.register("odachi",
+    () -> new com.example.mawalife.item.SwordsmanBladeItem(6, -3.0f));
+
     // サンプル剣
     public static final RegistryObject<Item> SAMPLE_SWORD =
         REGISTRY.register("sample_sword", SampleSwordItem::new);

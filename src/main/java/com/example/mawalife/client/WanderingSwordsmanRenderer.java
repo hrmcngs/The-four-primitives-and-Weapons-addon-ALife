@@ -1,6 +1,5 @@
 package com.example.mawalife.client;
 
-import com.example.mawalife.MawAlifeAddon;
 import com.example.mawalife.entity.WanderingSwordsmanEntity;
 
 import net.minecraft.client.model.PlayerModel;
@@ -14,16 +13,14 @@ import net.minecraft.resources.ResourceLocation;
 public class WanderingSwordsmanRenderer
         extends HumanoidMobRenderer<WanderingSwordsmanEntity, PlayerModel<WanderingSwordsmanEntity>> {
 
-    private static final ResourceLocation SKIN =
-            new ResourceLocation(MawAlifeAddon.MODID, "textures/entity/wandering_swordsman.png");
-
     public WanderingSwordsmanRenderer(EntityRendererProvider.Context context) {
         super(context, new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER_SLIM), true), 0.5f);
         this.addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
+        this.addLayer(new SwordsmanHairLayer(this, context.bakeLayer(SwordsmanHairLayer.LAYER)));
     }
 
     @Override
     public ResourceLocation getTextureLocation(WanderingSwordsmanEntity entity) {
-        return SKIN;
+        return SwordsmanSkins.skin(entity);
     }
 }
