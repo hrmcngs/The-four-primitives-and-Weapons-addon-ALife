@@ -25,7 +25,7 @@ public final class CombatPolicy {
         PERCEPTION_SAMPLE, MEMORY_EXPIRED, MEMORY_LENGTH, SPOTTING_DELAY, NOISE_TURN,
         INVESTIGATION_START, INVESTIGATION_UPDATE, INVESTIGATION_LOOK,
         SOUND_SCORE, SOUND_PRIORITY, SQUAD_PARAMETERS, SQUAD_PRIORITY, SQUAD_FLANK,
-        SWEEP_POSITION, INVESTIGATE_SWEEP;
+        SWEEP_POSITION, INVESTIGATE_SWEEP, TERRAIN_CANDIDATE, TERRAIN_SCORE, TERRAIN_ROUTE_SAFE;
 
         private final LispProgram program;
 
@@ -42,7 +42,8 @@ public final class CombatPolicy {
             "combat", "swordsman-combat.lisp",
             "movement", "swordsman-movement.lisp",
             "perception", "swordsman-perception.lisp",
-            "squad", "swordsman-squad.lisp");
+            "squad", "swordsman-squad.lisp",
+            "terrain", "swordsman-terrain.lisp");
 
     private static final Map<String, LispProgram> PROGRAMS = loadPrograms();
     private static final Action[] ACTIONS = Action.values();

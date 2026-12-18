@@ -45,6 +45,7 @@ import the_four_primitives_and_weapons.util.DamageCalculator;
 
 public final class SwordsmanCombatGoal extends Goal {
     private final WanderingSwordsmanEntity mob;
+    private final CombatTerrain terrain;
 
     private final CombatPolicy.Context policy = new CombatPolicy.Context();
     private double closing;
@@ -59,6 +60,8 @@ public final class SwordsmanCombatGoal extends Goal {
     private ItemStack attackWeapon = ItemStack.EMPTY;
     private InteractionHand attackHand = InteractionHand.MAIN_HAND;
     private boolean nextOffhand;
+    private final java.util.Set<java.util.UUID> strikeHits = new java.util.HashSet<>();
+    private long lastSpinTick = -1;
     @Nullable private Attack preparedAttack;
     @Nullable private Attack committedAttack;
     @Nullable private LivingEntity committedTarget;
@@ -101,6 +104,7 @@ public final class SwordsmanCombatGoal extends Goal {
 
     public SwordsmanCombatGoal(WanderingSwordsmanEntity mob) {
         this.mob = mob;
+        this.terrain = new CombatTerrain(mob);
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
     }
 
@@ -527,6 +531,8 @@ public final class SwordsmanCombatGoal extends Goal {
         if (strikeDirection.lengthSqr() == 0) {
             strikeDirection = horizontalDirection(mob.getLookAngle());
         }
+        strikeHits.clear();
+        lastSpinTick = -1;
         committedAttack = attack;
         committedTarget = target;
         committedDash = dash;
@@ -539,45 +545,64 @@ public final class SwordsmanCombatGoal extends Goal {
     }
 
     private void finishStrike(LivingEntity target, long now) {
-        Vec3 aim = mob.position().add(strikeDirection.scale(3.0));
+        Vec3 direction = strikeDirection;
+        Vec3 aim = mob.position().add(direction.scale(3));
         mob.getLookControl().setLookAt(aim.x, mob.getEyeY(), aim.z);
-        if (now < strikeAt) {
+        if (now < strikeAt) return;
+        Attack attack = committedAttack;
+        if (!ItemStack.matches(attackWeapon, mob.getItemInHand(attackHand))) {
+            clearStrike();
+            preparedAttack = null;
+            chargingAttack = null;
+            combo = 0;
+            recoverUntil = now + 4;
             return;
         }
-
-        Attack attack = committedAttack;
-        Vec3 direction = strikeDirection;
-        if (committedDash && mob.onGround()) {
-            policy.run(DASH_PARAMETERS, flag(ElementalDamageUtils.getElementType(attackWeapon) == ElementType.WIND));
-            if (canStepToward(direction, policy.number(3))) {
-                launch(direction, policy.number(1), policy.number(2));
-                nextPathAt = now + (long) policy.number(4);
-                mob.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 1.4f);
-            }
-        }
-        clearStrike();
-
-        Vec3 offset = target.position().subtract(mob.position());
-        double forward = offset.x * direction.x + offset.z * direction.z;
-        double lateral = offset.z * direction.x - offset.x * direction.z;
-        boolean sameHeight = target.getBoundingBox().maxY >= mob.getY() + 0.2
-                && target.getBoundingBox().minY <= mob.getY() + mob.getBbHeight();
-        mob.swing(attackHand);
-        if (sameHeight && target.isAlive() && mob.canAttack(target) && mob.getSensing().hasLineOfSight(target)
-                && ItemStack.matches(attackWeapon, mob.getItemInHand(attackHand)) && attack.hits(policy, forward, lateral, target.getBbWidth() * 0.5)) {
-            ItemStack weapon = mob.getItemInHand(attackHand);
-            if (weapon.isEmpty()) {
-                mob.doHurtTarget(target);
-            } else if (mob.strikeWithHand(target, attackHand, attack.damage()) > 0) {
-                DamageCalculator.applyNormalKnockback(mob, target, weapon);
-            }
-            combo = (combo + 1) % 3;
+        boolean spin = attack.motion().equals("spin_slash");
+        long elapsed = Math.max(1, now - strikeAt + 1);
+        int spinDuration = the_four_primitives_and_weapons.skill.SpinSlashTickHandler.BASE_TOTAL_TICKS;
+        int sign = (mob.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT) != (attackHand == InteractionHand.OFF_HAND) ? -1 : 1;
+        double swept = Math.min(720, elapsed * 720.0 / spinDuration);
+        double startYaw = -Math.toDegrees(Math.atan2(direction.x,direction.z));
+        if (spin) {
+            if (lastSpinTick == now) return;
+            lastSpinTick = now;
+            mob.setYRot((float)(startYaw+swept*sign));
+            mob.setYBodyRot(mob.getYRot());
+            mob.setYHeadRot(mob.getYRot());
+            SwordsmanMotionEffects.spin(mob,attackWeapon,startYaw,sign,Math.max(0,swept-720.0/spinDuration),swept,attack.reach());
+            if(elapsed == 1) mob.swing(attackHand);
         } else {
-            combo = 0;
+            if(committedDash && mob.onGround()) {
+                policy.run(DASH_PARAMETERS,flag(ElementalDamageUtils.getElementType(attackWeapon)==ElementType.WIND));
+                if(canStepToward(direction,policy.number(3))) {
+                    launch(direction,policy.number(1),policy.number(2));
+                    nextPathAt=now+(long)policy.number(4);
+                }
+            }
+            mob.swing(attackHand);
+            SwordsmanMotionEffects.emit(mob,attackWeapon,attackHand,direction,attack);
         }
-        preparedAttack = null;
-        nextOffhand = attackHand == InteractionHand.MAIN_HAND;
-        recoverUntil = now + attack.recovery();
+        var area = mob.getBoundingBox().inflate(attack.reach()+attack.halfWidth(),3,attack.reach()+attack.halfWidth());
+        for (LivingEntity victim : mob.level().getEntitiesOfClass(LivingEntity.class,area,mob::canHitWithWeapon)) {
+            if(strikeHits.contains(victim.getUUID()) || !mob.getSensing().hasLineOfSight(victim)
+                    || !attack.hits(mob,attackHand,direction,victim)) continue;
+            if(spin) {
+                Vec3 offset=victim.position().subtract(mob.position());
+                double yaw=-Math.toDegrees(Math.atan2(offset.x,offset.z));
+                double relative=((yaw-startYaw)*sign%360+360)%360;
+                if(relative>swept) continue;
+            }
+            strikeHits.add(victim.getUUID());
+            if(mob.strikeWithHand(victim,attackHand,attack.damage())>0)
+                DamageCalculator.applyNormalKnockback(mob,victim,attackWeapon);
+        }
+        if(spin && elapsed<spinDuration) return;
+        combo=strikeHits.isEmpty()?0:(combo+1)%3;
+        clearStrike();
+        preparedAttack=null;
+        nextOffhand=attackHand==InteractionHand.MAIN_HAND;
+        recoverUntil=now+attack.recovery();
     }
 
     private void clearStrike() {
@@ -647,8 +672,7 @@ public final class SwordsmanCombatGoal extends Goal {
     }
 
     private boolean hasFloor(Vec3 destination) {
-        BlockPos floor = BlockPos.containing(destination.add(0, -0.15, 0));
-        return mob.level().getBlockState(floor).isFaceSturdy(mob.level(), floor, Direction.UP);
+        return terrain.canWalkTo(destination);
     }
 
     private void moveTo(Action action, Vec3 destination, double speed, long now, @Nullable LivingEntity target) {
@@ -657,10 +681,20 @@ public final class SwordsmanCombatGoal extends Goal {
         }
 
         var navigation = mob.getNavigation();
+        Vec3 requestedDestination = destination;
+        Vec3 safeDestination = terrain.choose(destination, mob.getTarget(),
+                preparedAttack == null ? 2.8 : preparedAttack.reach(), action == Action.RETREAT);
+        if (safeDestination == null) {
+            navigation.stop();
+            mob.setSprinting(false);
+            nextPathAt = now + 8;
+            return;
+        }
+        destination = safeDestination;
         policy.run(ROUTE_PLAN, flag(progressPosition != null),
                 progressPosition == null ? 0 : mob.distanceToSqr(progressPosition), now - lastProgressAt,
                 flag(movement == action), flag(navigation.isStuck()), flag(navigation.isDone()),
-                pathDestination == null ? Double.POSITIVE_INFINITY : pathDestination.distanceToSqr(destination),
+                pathDestination == null ? Double.POSITIVE_INFINITY : pathDestination.distanceToSqr(requestedDestination),
                 failedPaths, flag(target != null), flag(action == Action.APPROACH || action == Action.ZIGZAG));
         Action route = policy.action();
         if (policy.test(1)) {
@@ -669,6 +703,7 @@ public final class SwordsmanCombatGoal extends Goal {
         }
         boolean stuck = policy.test(2);
         travelSpeed = policy.run(TRAVEL_SPEED, travelSpeed, speed, flag(action == Action.RETREAT)).number(0);
+        if (route == Action.KEEP_PATH && !terrain.pathSafe(navigation.getPath())) route = Action.WAYPOINT;
         if (route == Action.KEEP_PATH) {
             navigation.setSpeedModifier(travelSpeed);
             updateSprint();
@@ -680,17 +715,15 @@ public final class SwordsmanCombatGoal extends Goal {
             navigation.stop();
             lastProgressAt = now;
         }
-        var path = switch (route) {
-            case DETOUR -> {
-                Vec3 detour = DefaultRandomPos.getPosTowards(mob, 5, 3, target.position(), Math.PI / 2);
-                yield detour == null ? null : navigation.createPath(BlockPos.containing(detour), 1);
-            }
-            case DIRECT -> navigation.createPath(target, 1);
-            case WAYPOINT -> navigation.createPath(BlockPos.containing(destination), 1);
-            default -> throw new IllegalStateException("Unexpected path action " + route);
-        };
+        // Preserve vanilla's ability to route around large walls, checking its upcoming steps.
+        var path = navigation.createPath(BlockPos.containing(requestedDestination), 0);
+        if (path == null || !path.canReach() || !terrain.pathSafe(path)) {
+            path = navigation.createPath(BlockPos.containing(destination), 0);
+        } else {
+            destination = requestedDestination;
+        }
 
-        boolean found = path != null && (path.canReach() || navigation.isDone())
+        boolean found = path != null && terrain.pathSafe(path) && (path.canReach() || navigation.isDone())
                 && navigation.moveTo(path, travelSpeed);
         if (found) {
             if (movement != action) movementBegan = now;
@@ -801,9 +834,7 @@ public final class SwordsmanCombatGoal extends Goal {
     }
 
     private boolean canStepToward(Vec3 direction, double distance) {
-        Vec3 landing = direction.scale(distance);
-        return mob.level().noCollision(mob, mob.getBoundingBox().expandTowards(landing))
-                && !mob.level().noCollision(mob, mob.getBoundingBox().move(landing).move(0, -0.6, 0));
+        return terrain.canBurst(direction, distance);
     }
 
     private static Vec3 horizontalDirection(Vec3 direction) {

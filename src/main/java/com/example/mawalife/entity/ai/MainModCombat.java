@@ -1,11 +1,7 @@
 package com.example.mawalife.entity.ai;
 
-import com.example.mawalife.MawAlifeAddon;
-
-import java.lang.reflect.Method;
-
 import javax.annotation.Nullable;
-
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -13,166 +9,105 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
-
+import net.minecraft.world.phys.Vec3;
+import the_four_primitives_and_weapons.ai.EnemyAttackRules;
 import the_four_primitives_and_weapons.damage.ElementalDamageUtils;
+import the_four_primitives_and_weapons.events.PostureCombatHandler;
 import the_four_primitives_and_weapons.skill.PlayerSkillData.AttackSlot;
 import the_four_primitives_and_weapons.skill.SkillRegistry;
 import the_four_primitives_and_weapons.skill.WeaponTypeRegistry;
+import the_four_primitives_and_weapons.skill.WeaponStatsRegistry;
+import the_four_primitives_and_weapons.util.ThrustHitbox;
+import the_four_primitives_and_weapons.util.WeaponAttackGeometry;
 
-import static com.example.mawalife.entity.ai.CombatPolicy.Function.LEGACY_ATTACK;
-import static com.example.mawalife.entity.ai.CombatPolicy.Function.LEGACY_HIT;
-import static com.example.mawalife.entity.ai.CombatPolicy.flag;
-
-/** Connects the swordsman to the main mod's weapon data and NPC attack rules. */
-final class MainModCombat {
-    private static final AttackRules RULES = AttackRules.find();
-    private static final Method STAGGERED = findStaggerCheck();
-
-    record Attack(double reach, float damage, int windup, int recovery,
-                  double halfAngle, double halfWidth, @Nullable Object mainRule) {
-        boolean hits(CombatPolicy.Context policy, double forward, double side, double radius) {
-            if (mainRule != null) {
-                return (Boolean) invoke(RULES.hits(), null, mainRule, forward, side, radius);
+/** Resolve the same default motions and geometry used by player weapon skills. */
+public final class MainModCombat {
+    public record Attack(String motion, double reach, float damage, int windup, int recovery, double halfWidth) {
+        public boolean hits(LivingEntity attacker, InteractionHand hand, Vec3 direction, LivingEntity target) {
+            Vec3 origin = origin(attacker, hand, direction);
+            if (motion.equals("thrust")) {
+                Vec3 start = origin.add(0, attacker.getEyeHeight() * .8, 0);
+                return ThrustHitbox.intersects(target, start, start.add(direction.scale(reach)), false);
             }
-            return policy.run(LEGACY_HIT, reach, halfAngle, halfWidth, forward, side, radius).test(0);
+            if (motion.equals("spin_slash")) {
+                Vec3 offset = target.position().subtract(attacker.position());
+                return target.distanceTo(attacker) <= reach && target.getBoundingBox().maxY >= attacker.getY()-1 && target.getBoundingBox().minY <= attacker.getY()+3;
+            }
+            Vec3 right = new Vec3(-direction.z, 0, direction.x).normalize();
+            return WeaponAttackGeometry.insideLane(target, origin, direction, right,
+                    motion.equals("slam_down") ? -.3 : -.5, reach, halfWidth, 3);
         }
     }
-
-private MainModCombat() {}
-
-private static String npcWeaponType(ItemStack weapon) {
-    if (weapon.is(com.example.mawalife.init.AddonItems.ODACHI.get())) return "greatsword";
-    var type = WeaponTypeRegistry.getTypeForItem(weapon);
-    return type == null ? null : type.getId();
-}
-
-
+    private MainModCombat() {}
+    public static Vec3 origin(LivingEntity entity, InteractionHand hand, Vec3 direction) {
+        if (entity.getOffhandItem().isEmpty()) return entity.position();
+        int side = entity.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT ? -1 : 1;
+        if (hand == InteractionHand.OFF_HAND) side = -side;
+        return entity.position().add(-direction.z * .35 * side, 0, direction.x * .35 * side);
+    }
     static boolean usesMotion(ItemStack weapon, AttackSlot slot, String motion) {
-        return weapon.getItem() instanceof SwordItem && motion.equals(motionFor(weapon, slot, motion));
+        return weapon.getItem() instanceof SwordItem && motion.equals(motionFor(weapon,slot,motion));
     }
+    static boolean isStaggered(LivingEntity entity) { return PostureCombatHandler.isStaggered(entity); }
 
-    static boolean isStaggered(LivingEntity entity) {
-        return STAGGERED != null && (Boolean) invoke(STAGGERED, null, entity);
-    }
-
-    static Attack attack(CombatPolicy.Context policy, ItemStack weapon, int combo, boolean dash) {
-        var type = WeaponTypeRegistry.getTypeForItem(weapon);
-        if (RULES != null) {
-            return RULES.attack(npcWeaponType(weapon), combo, false, dash);
-        }
-
-        // 7-test exposes motion data but predates EnemyAttackRules.
-        AttackSlot slot = switch (Math.floorMod(combo, 3)) {
-            case 0 -> AttackSlot.FIRST_HIT;
-            case 1 -> AttackSlot.SECOND_HIT;
-            default -> AttackSlot.THIRD_HIT;
+    public static Attack attack(CombatPolicy.Context policy, ItemStack weapon, int combo, boolean dash) {
+        AttackSlot slot = switch (Math.floorMod(combo,3)) {
+            case 0 -> AttackSlot.FIRST_HIT; case 1 -> AttackSlot.SECOND_HIT; default -> AttackSlot.THIRD_HIT;
         };
-        String fallback = type != null && "katana".equals(type.getId()) && slot == AttackSlot.SECOND_HIT
-                ? "thrust" : slot == AttackSlot.THIRD_HIT ? "horizontal_slash" : "upper_left_slash";
-        String motion = dash ? "dash_rush" : motionFor(weapon, slot, fallback);
-        policy.run(LEGACY_ATTACK, flag(dash), flag("thrust".equals(motion)), flag("slam_down".equals(motion)),
-                flag("spin_slash".equals(motion) || "horizontal_slash".equals(motion)));
-        return new Attack(policy.number(0), (float) policy.number(1), (int) policy.number(2), (int) policy.number(3),
-                policy.number(4), policy.number(5), null);
+        String fallback = switch (slot) {
+            case FIRST_HIT -> "upper_left_slash"; case SECOND_HIT -> "upper_right_slash"; default -> "horizontal_slash";
+        };
+        return create(weapon, dash ? "dash_rush" : motionFor(weapon,slot,fallback), false, combo, dash);
     }
-
     @Nullable
     static Attack chargedAttack(ItemStack weapon) {
-        var type = WeaponTypeRegistry.getTypeForItem(weapon);
-        if (weapon.isEmpty() || (type == null && !(weapon.getItem() instanceof SwordItem))
-                || "none".equals(motionFor(weapon, AttackSlot.CHARGED, "horizontal_slash"))) {
-            return null;
-        }
-        if (RULES != null) {
-            return RULES.attack(npcWeaponType(weapon), 0, true, false);
-        }
-        return new Attack(3.4, 16, 18, 24, 0, 0.65, null);
+        if (weapon.isEmpty() || !(weapon.getItem() instanceof SwordItem)) return null;
+        String motion = motionFor(weapon,AttackSlot.CHARGED,"spin_slash");
+        return motion.equals("none") ? null : create(weapon,motion,true,0,false);
     }
-
+    private static Attack create(ItemStack weapon, String motion, boolean charged, int combo, boolean dash) {
+        double bonus = WeaponStatsRegistry.attackRangeBonus(weapon);
+        var type = WeaponTypeRegistry.getTypeForItem(weapon);
+        String typeId = weapon.is(com.example.mawalife.init.AddonItems.ODACHI.get()) ? "greatsword" : type == null ? null : type.getId();
+        var timing = EnemyAttackRules.choose(typeId,combo,charged,dash);
+        double depth = Math.max(1,4.5+bonus), width = Math.max(.75,3+bonus*.5);
+        float damage = charged ? 20 : 9;
+        switch (motion) {
+            case "thrust" -> { depth=Math.max(1, (charged?8:5)+bonus); width=.2; damage=charged?30:7; }
+            case "horizontal_slash" -> damage=charged?28:12;
+            case "slam_down" -> { depth=Math.max(1,(charged?5.5:3.5)+bonus); width=Math.max(.75,(charged?2.5:1.8)+bonus*.5); damage=charged?35.2f:13; }
+            case "spin_slash" -> { depth=Math.max(1,(charged?6:3.5)*WeaponTypeRegistry.getSpinRangeScale(weapon)+bonus); width=depth; damage=charged?30:10; }
+            case "dash_rush" -> { depth=Math.max(1,4.8+bonus); width=.4; damage=13; }
+            default -> { }
+        }
+        return new Attack(motion,depth,damage,timing.windup(),timing.recovery(),width);
+    }
     static double weaponReach(LivingEntity entity) {
-        ItemStack weapon = entity.getMainHandItem();
-        var type = WeaponTypeRegistry.getTypeForItem(weapon);
-        if (RULES != null && (type != null || weapon.getItem() instanceof SwordItem)) {
-            return RULES.attack(npcWeaponType(weapon), 0, false, false).reach();
-        }
-        return entity instanceof net.minecraft.world.entity.player.Player ? 3.0 : 2.2;
+        ItemStack weapon=entity.getMainHandItem();
+        return weapon.getItem() instanceof SwordItem ? attack(new CombatPolicy.Context(),weapon,0,false).reach() : 2.2;
     }
-
     static double estimateRetaliation(LivingEntity attacker, LivingEntity defender) {
-        ItemStack weapon = attacker.getMainHandItem();
-        var attackDamage = attacker.getAttribute(Attributes.ATTACK_DAMAGE);
-        double damage = attackDamage == null ? 0 : attackDamage.getValue();
-        var type = WeaponTypeRegistry.getTypeForItem(weapon);
-        if (type != null || weapon.getItem() instanceof SwordItem) {
-            String weaponType = npcWeaponType(weapon);
-            float skillDamage = RULES == null ? 16 : RULES.attack(weaponType, 0, true, false).damage();
-            double weaponDamage = weapon.getAttributeModifiers(EquipmentSlot.MAINHAND).get(Attributes.ATTACK_DAMAGE)
-                    .stream().filter(modifier -> modifier.getOperation() == AttributeModifier.Operation.ADDITION)
-                    .mapToDouble(AttributeModifier::getAmount).sum();
-            damage = Math.max(damage, skillDamage + weaponDamage);
+        ItemStack weapon=attacker.getMainHandItem();
+        var attribute=attacker.getAttribute(Attributes.ATTACK_DAMAGE);
+        double damage=attribute==null?0:attribute.getValue();
+        var charge=chargedAttack(weapon);
+        if(charge!=null) {
+            double weaponDamage=weapon.getAttributeModifiers(EquipmentSlot.MAINHAND).get(Attributes.ATTACK_DAMAGE).stream()
+                    .filter(m->m.getOperation()==AttributeModifier.Operation.ADDITION).mapToDouble(AttributeModifier::getAmount).sum();
+            damage=Math.max(damage,charge.damage()+weaponDamage);
         }
-        damage += EnchantmentHelper.getDamageBonus(weapon, defender.getMobType());
-        // Damage-handling hooks apply effects to the world, so use a separate estimate here.
-        if (ElementalDamageUtils.hasElement(weapon)) {
-            float base = (float) damage;
-            damage += ElementalDamageUtils.scaleElementBonusByLevel(
-                    base * 0.35f, base, ElementalDamageUtils.getElementLevel(weapon));
+        damage+=EnchantmentHelper.getDamageBonus(weapon,defender.getMobType());
+        if(ElementalDamageUtils.hasElement(weapon)) {
+            float base=(float)damage;
+            damage+=ElementalDamageUtils.scaleElementBonusByLevel(base*.35f,base,ElementalDamageUtils.getElementLevel(weapon));
         }
         return damage;
     }
-
     private static String motionFor(ItemStack weapon, AttackSlot slot, String fallback) {
-        var type = WeaponTypeRegistry.getTypeForItem(weapon);
-        String configured = type == null ? null : type.getDefaultMotion(slot);
-        String motion = configured == null ? fallback : configured;
-        var registered = SkillRegistry.getById(motion);
-        return registered != null && registered.getCompatibleSlots().contains(slot) ? motion : "none";
-    }
-
-    @Nullable
-    private static Method findStaggerCheck() {
-        try {
-            return Class.forName("the_four_primitives_and_weapons.events.PostureCombatHandler")
-                    .getMethod("isStaggered", LivingEntity.class);
-        } catch (ClassNotFoundException ignored) {
-            return null;
-        } catch (NoSuchMethodException error) {
-            MawAlifeAddon.LOGGER.warn("Main mod posture API is unavailable", error);
-            return null;
-        }
-    }
-
-    private record AttackRules(Method choose, Method hits, Method reach, Method damage,
-                               Method windup, Method recovery) {
-        @Nullable
-        static AttackRules find() {
-            try {
-                Class<?> rules = Class.forName("the_four_primitives_and_weapons.ai.EnemyAttackRules");
-                Method choose = rules.getMethod("choose", String.class, int.class, boolean.class, boolean.class);
-                Class<?> attack = choose.getReturnType();
-                return new AttackRules(choose, rules.getMethod("hits", attack, double.class, double.class, double.class),
-                        attack.getMethod("reach"), attack.getMethod("damage"),
-                        attack.getMethod("windup"), attack.getMethod("recovery"));
-            } catch (ClassNotFoundException ignored) {
-                return null;
-            } catch (NoSuchMethodException error) {
-                MawAlifeAddon.LOGGER.warn("Main mod NPC attack rules are unavailable", error);
-                return null;
-            }
-        }
-
-        Attack attack(String type, int combo, boolean charged, boolean dash) {
-            Object rule = invoke(choose, null, type, combo, charged, dash);
-            return new Attack((Double) invoke(reach, rule), (Float) invoke(damage, rule),
-                    (Integer) invoke(windup, rule), (Integer) invoke(recovery, rule), 0, 0, rule);
-        }
-    }
-
-    private static Object invoke(Method method, @Nullable Object instance, Object... arguments) {
-        try {
-            return method.invoke(instance, arguments);
-        } catch (ReflectiveOperationException error) {
-            throw new IllegalStateException("Unable to call main mod combat API " + method.getName(), error);
-        }
+        var type=WeaponTypeRegistry.getTypeForItem(weapon);
+        String configured=type==null?null:type.getDefaultMotion(slot);
+        String motion=configured==null?fallback:configured;
+        var registered=SkillRegistry.getById(motion);
+        return registered!=null && registered.getCompatibleSlots().contains(slot)?motion:"none";
     }
 }

@@ -178,6 +178,8 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
         return this.getTeam() == other.getTeam();
     }
 
+    public boolean canHitWithWeapon(LivingEntity target) { return isEnemyCandidate(target); }
+
     private boolean isEnemyCandidate(LivingEntity target) {
         return target != this && target.isAlive() && !target.isRemoved()
                 && !(target instanceof WanderingSwordsmanEntity) && !this.isAlliedTo(target)
