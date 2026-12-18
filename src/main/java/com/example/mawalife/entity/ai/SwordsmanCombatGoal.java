@@ -62,6 +62,8 @@ public final class SwordsmanCombatGoal extends Goal {
     private boolean nextOffhand;
     private final java.util.Set<java.util.UUID> strikeHits = new java.util.HashSet<>();
     private long lastSpinTick = -1;
+    private long tacticalRetreatUntil;
+    private long cautiousSince = -1;
     @Nullable private Attack preparedAttack;
     @Nullable private Attack committedAttack;
     @Nullable private LivingEntity committedTarget;
@@ -111,7 +113,7 @@ public final class SwordsmanCombatGoal extends Goal {
     @Override
     public boolean canUse() {
         LivingEntity target = mob.getTarget();
-        return committedAttack != null || (target != null && mob.canAttack(target)) || findIncomingShot(mob.level().getGameTime()) != null;
+        return terrain.inDanger() || committedAttack != null || (target != null && mob.canAttack(target)) || findIncomingShot(mob.level().getGameTime()) != null;
     }
 
     @Override
@@ -126,6 +128,8 @@ public final class SwordsmanCombatGoal extends Goal {
 
     @Override
     public void stop() {
+        tacticalRetreatUntil=0;
+        cautiousSince=-1;
         activeTarget = null;
         resetObservation();
         clearStrike();
@@ -187,6 +191,19 @@ public final class SwordsmanCombatGoal extends Goal {
     @Override
     public void tick() {
         long now = mob.level().getGameTime();
+        if (mob.onGround() && policy.run(TERRAIN_PRIORITY,flag(terrain.inDanger())).action()==Action.RETREAT) {
+            clearStrike();
+            preparedAttack=null;
+            chargingAttack=null;
+            guardUntil=0;
+            LivingEntity threat=mob.getTarget();
+            if(threat!=null)tacticalRetreatUntil=now+60;
+            Vec3 away=horizontalDirection(threat==null?mob.getLookAngle().scale(-1):mob.position().subtract(threat.position()));
+            if(away.lengthSqr()<.01) away=new Vec3(1,0,0);
+            if(movement!=Action.RETREAT) {stopMoving(); nextPathAt=now;}
+            moveTo(Action.RETREAT,mob.position().add(away.scale(3)),1.15,now,null);
+            return;
+        }
         if (committedAttack != null && committedTarget != null) {
             finishStrike(committedTarget, now);
             return;
@@ -219,6 +236,18 @@ public final class SwordsmanCombatGoal extends Goal {
             return;
         }
 
+        if (!mob.canSeeCombatTarget(target) && now < tacticalRetreatUntil && mob.getLastKnownTargetPos()!=null) {
+            Vec3 remembered=mob.getLastKnownTargetPos();
+            double distance=Math.hypot(mob.getX()-remembered.x,mob.getZ()-remembered.z);
+            double rememberedReach=(preparedAttack==null?MainModCombat.weaponReach(mob):preparedAttack.reach())+target.getBbWidth()*.5;
+            Action retreat=policy.run(RETREAT_MEMORY,distance,rememberedReach,enemyReach).action();
+            if(retreat==Action.WATCH) {stopMoving();faceThreat(remembered);}
+            else {
+                Vec3 away=horizontalDirection(mob.position().subtract(remembered));
+                moveTo(Action.RETREAT,mob.position().add(away.scale(2)),1.1,now,null);
+            }
+            return;
+        }
         if (!mob.canSeeCombatTarget(target)) {
             chargingAttack = null;
             resetObservation();
@@ -285,6 +314,12 @@ public final class SwordsmanCombatGoal extends Goal {
         Attack charge = now >= nextChargeAt ? availableCharge : null;
         boolean repositioning = enemyAttackDelay > 0 && distance <= enemyReach + 2
                 && canStepToward(horizontalDirection(mob.position().subtract(target.position())), 1.4);
+        boolean vulnerable = !policy.run(SAFE_TO_COMMIT, mob.getHealth(), retaliationDamage).test(0)
+                || mob.getHealth() / mob.getMaxHealth() < 0.3;
+        if (!vulnerable) cautiousSince = -1;
+        else if (cautiousSince < 0) cautiousSince = now;
+        boolean counterattacking = vulnerable
+                && policy.run(COUNTERATTACK_WINDOW, now - cautiousSince).test(0);
         Action action = policy.run(COMBAT_ACTION, distance, Math.abs(target.getY() - mob.getY()), reach,
                 projected, closing, lateral, mob.getHealth() / mob.getMaxHealth(),
                 flag(target instanceof Creeper creeper && creeper.getSwellDir() > 0),
@@ -297,7 +332,7 @@ public final class SwordsmanCombatGoal extends Goal {
                 attackWindup(preparedAttack), preparedAttack.recovery(), enemyReach,
                 mob.getAttributeValue(Attributes.MOVEMENT_SPEED), flag(repositioning),
                 charge == null ? 0 : effectiveDamage(charge, target),
-                charge == null ? 0 : charge.reach() + radius, 15).action();
+                charge == null ? 0 : charge.reach() + radius, 15, flag(counterattacking)).action();
 
         if (action == Action.HOLD_GUARD) {
             return;
@@ -335,7 +370,7 @@ public final class SwordsmanCombatGoal extends Goal {
             case HOLD -> {
                 if (!stepWhileFacing(target, distance, reach, true)) stopMoving();
             }
-            case WATCH -> stopMoving();
+            case WATCH -> { stopMoving(); faceThreat(target.position()); }
             case APPROACH -> approach(target, now);
             case ZIGZAG -> {
                 if (!stepWhileFacing(target, distance, reach, false)) maneuver(action, target, now);
@@ -450,13 +485,14 @@ public final class SwordsmanCombatGoal extends Goal {
         Vec3 toward = horizontalDirection(target.position().subtract(mob.position()));
         if (toward.lengthSqr() == 0) return false;
 
-        policy.run(FOOTWORK, distance, reach, closing, flag(recovering));
+        policy.run(FOOTWORK, distance, reach, closing, flag(recovering), Math.floorMod(mob.level().getGameTime() + mob.getId() * 7L, 24));
         if (!policy.test(0)) return false;
 
         double forward = policy.number(1);
         double sideways = policy.number(2) * flankSide;
         Vec3 side = new Vec3(toward.z, 0, -toward.x);
         Vec3 step = toward.scale(forward).add(side.scale(sideways));
+        if (step.lengthSqr() < 0.0004) { stopMoving(); return true; }
         if (!canStepToward(step.normalize(), 0.65)) {
             // Keep the chosen direction until it is blocked. Try the opposite side before pathfinding.
             step = toward.scale(forward).subtract(side.scale(sideways));
@@ -548,6 +584,12 @@ public final class SwordsmanCombatGoal extends Goal {
         Vec3 direction = strikeDirection;
         Vec3 aim = mob.position().add(direction.scale(3));
         mob.getLookControl().setLookAt(aim.x, mob.getEyeY(), aim.z);
+        if (!committedAttack.motion().equals("spin_slash")) {
+            float yaw=(float)-Math.toDegrees(Math.atan2(direction.x,direction.z));
+            mob.setYRot(yaw);
+            mob.setYBodyRot(yaw);
+            mob.setYHeadRot(yaw);
+        }
         if (now < strikeAt) return;
         Attack attack = committedAttack;
         if (!ItemStack.matches(attackWeapon, mob.getItemInHand(attackHand))) {
@@ -618,8 +660,16 @@ public final class SwordsmanCombatGoal extends Goal {
         return facing.dot(toward) > 0;
     }
 
+    private void faceThreat(Vec3 point) {
+        Vec3 direction=point.subtract(mob.position());
+        float yaw=(float)-Math.toDegrees(Math.atan2(direction.x,direction.z));
+        mob.setYRot(yaw);mob.setYBodyRot(yaw);mob.setYHeadRot(yaw);
+        mob.getLookControl().setLookAt(point.x,point.y+1,point.z,60,30);
+    }
+
     private void maneuver(Action action, LivingEntity target, long now) {
         if (action == Action.RETREAT) {
+            tacticalRetreatUntil=now+60;
             guardUntil = 0;
             if (movement != action) {
                 stopMoving();
@@ -744,6 +794,9 @@ public final class SwordsmanCombatGoal extends Goal {
 
     private void stopMoving() {
         mob.getNavigation().stop();
+        mob.getMoveControl().strafe(0, 0);
+        mob.setXxa(0);
+        mob.setZza(0);
         mob.setSprinting(false);
         travelSpeed = 1.0;
         movement = null;

@@ -105,19 +105,19 @@
 
 (defun keep-moving (current requested elapsed)
   (and (< elapsed 10)
-       (or (eq requested :hold)
-           (and (or (eq requested :approach) (eq requested :zigzag) (eq requested :flank))
+       (and (or (eq requested :approach) (eq requested :zigzag) (eq requested :flank))
                 (not (eq current :retreat))
-                (not (eq current requested))))))
+                (not (eq current requested)))))
 
 (defun travel-speed (previous requested urgent)
   (let* ((step (if urgent 0.18 0.08)))
     (+ previous (max (- step) (min step (- requested previous))))))
 
-;; Signed forward and lateral input, relative to the opponent.
-(defun footwork (distance reach closing recovering)
-  (let* ((spacing (- distance (max 1.6 (- reach 0.25))))
-         (forward (max -0.7 (min (if recovering 0.1 0.48)
-                                (- (* spacing 0.55) (* closing 0.8))))))
+;; Short sidesteps only when deliberately evading; recovery is a stable stance.
+(defun footwork (distance reach closing recovering phase)
+  (let* ((spacing (- distance (max 1.3 (- reach 0.65))))
+         (forward (if (<= (abs spacing) 0.35) 0
+                      (max -0.25 (min (if recovering 0 0.32) (* spacing 0.35)))))
+         (side (if (and (not recovering) (< phase 6)) 0.32 0)))
     (values (and (> distance 0.65) (<= distance (+ reach (if recovering 0.35 1.15))))
-            forward (if recovering 0.48 0.76))))
+            forward side)))

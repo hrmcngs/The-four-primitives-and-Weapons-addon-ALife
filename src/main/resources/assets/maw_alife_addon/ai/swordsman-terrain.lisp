@@ -26,3 +26,13 @@
 
 (defun terrain-route-safe (supported clear hazard drop rise)
   (and supported clear (not hazard) (<= drop 1.05) (<= rise 1.05)))
+
+;; Escape may cross the danger already underfoot, but must not re-enter it after reaching safety.
+(defun terrain-escape (started-danger touched-danger ended-danger returned-danger)
+  (not (or ended-danger returned-danger (and touched-danger (not started-danger)))))
+
+(defun terrain-priority (danger)
+  (if danger :retreat :hold))
+
+(defun terrain-hazard (expected-damage mobility-risk)
+  (or (> expected-damage 0) mobility-risk))

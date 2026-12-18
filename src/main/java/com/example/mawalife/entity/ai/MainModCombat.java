@@ -84,13 +84,13 @@ public final class MainModCombat {
     }
     static double weaponReach(LivingEntity entity) {
         ItemStack weapon=entity.getMainHandItem();
-        return weapon.getItem() instanceof SwordItem ? attack(new CombatPolicy.Context(),weapon,0,false).reach() : 2.2;
+        return usesPlayerSkills(entity) && weapon.getItem() instanceof SwordItem ? attack(new CombatPolicy.Context(),weapon,0,false).reach() : 2.2;
     }
     static double estimateRetaliation(LivingEntity attacker, LivingEntity defender) {
         ItemStack weapon=attacker.getMainHandItem();
         var attribute=attacker.getAttribute(Attributes.ATTACK_DAMAGE);
         double damage=attribute==null?0:attribute.getValue();
-        var charge=chargedAttack(weapon);
+        var charge=usesPlayerSkills(attacker)?chargedAttack(weapon):null;
         if(charge!=null) {
             double weaponDamage=weapon.getAttributeModifiers(EquipmentSlot.MAINHAND).get(Attributes.ATTACK_DAMAGE).stream()
                     .filter(m->m.getOperation()==AttributeModifier.Operation.ADDITION).mapToDouble(AttributeModifier::getAmount).sum();
@@ -103,6 +103,11 @@ public final class MainModCombat {
         }
         return damage;
     }
+    private static boolean usesPlayerSkills(LivingEntity entity) {
+        return entity instanceof net.minecraft.world.entity.player.Player
+                || entity instanceof com.example.mawalife.entity.WanderingSwordsmanEntity;
+    }
+
     private static String motionFor(ItemStack weapon, AttackSlot slot, String fallback) {
         var type=WeaponTypeRegistry.getTypeForItem(weapon);
         String configured=type==null?null:type.getDefaultMotion(slot);

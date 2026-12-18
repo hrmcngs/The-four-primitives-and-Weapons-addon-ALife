@@ -2,12 +2,22 @@
 (defun safe-to-commit (health retaliation)
   (> health (* retaliation 0.45)))
 
+(defun retreat-spacing (reach enemy-reach)
+  (max 3.5 (min 6 (max (+ enemy-reach 0.8) (+ reach 0.25)))))
+
+;; A brief withdrawal creates space; it must not become permanent refusal to fight.
+(defun counterattack-window (elapsed)
+  (>= (mod elapsed 120) 40))
+
+(defun retreat-memory (distance reach enemy-reach)
+  (if (>= distance (+ (retreat-spacing reach enemy-reach) 0.15)) :watch :retreat))
+
 (defun combat-action (distance height reach projected closing lateral health-fraction
                       explosive swing swing-time front shield facing ranged
                       ready can-guard guarding committed can-dash dodge-follow-up grounded aggressive
                       health retaliation-damage enemy-delay enemy-charge
                       enemy-health damage windup recovery enemy-reach speed retreat-open
-                      charge-damage charge-reach charge-ticks)
+                      charge-damage charge-reach charge-ticks counterattacking)
   (let* ((reachable (and (< height 1.6) (<= distance reach)))
          (fleeing (< closing -0.09))
          (in-reach (and reachable
@@ -18,7 +28,7 @@
          (kills (>= damage enemy-health))
          (safe-exit (and retreat-open (>= enemy-window (+ windup recovery fall-back))))
          (safe-strike (or kills (> distance (+ enemy-reach 0.15))
-                          safe-exit (and (not swing) (or aggressive (= enemy-delay 0)))))
+                          safe-exit (and counterattacking (not swing)) (and (not swing) (or aggressive (= enemy-delay 0)))))
          (can-charge (and (> charge-damage 0) (>= charge-damage enemy-health)
                           (not kills) (<= distance charge-reach)
                           (> enemy-window charge-ticks))))
@@ -28,9 +38,9 @@
            (and (not ready) (<= health-fraction 0.3) (< distance 4))) :retreat)
       (guarding :hold-guard)
       ((and can-guard swing front (<= swing-time 2) (<= distance 4)) :guard)
-      ((not (safe-to-commit health retaliation-damage))
-       (if (< distance (max 5 (+ reach 1.5))) :retreat :watch))
-      ((and (< health-fraction 0.3) (not kills) (< distance (+ enemy-reach 1.5))) :retreat)
+      ((and (not counterattacking) (not (safe-to-commit health retaliation-damage)))
+       (if (< distance (retreat-spacing reach enemy-reach)) :retreat :watch))
+      ((and (not counterattacking) (< health-fraction 0.3) (not kills) (< distance (+ enemy-reach 1.5))) :retreat)
       (shielded :flank)
       ((and (not aggressive) swing front (<= swing-time 3) (<= distance 4)) :zigzag)
       ((and ready can-charge (< height 1.6)) :charge)

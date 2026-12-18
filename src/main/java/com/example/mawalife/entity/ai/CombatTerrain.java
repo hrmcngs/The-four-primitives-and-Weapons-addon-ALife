@@ -16,8 +16,9 @@ public final class CombatTerrain {
     public record Observation(Vec3 destination, boolean supported, boolean clear, boolean hazard,
                               double drop, double rise, double roughness) {}
     private final WanderingSwordsmanEntity mob;
+    private final TerrainHazards hazards;
     private final CombatPolicy.Context policy = new CombatPolicy.Context();
-    public CombatTerrain(WanderingSwordsmanEntity mob) { this.mob = mob; }
+    public CombatTerrain(WanderingSwordsmanEntity mob) { this.mob = mob; this.hazards=new TerrainHazards(mob); }
 
     @Nullable
     public Vec3 choose(Vec3 desired, @Nullable LivingEntity enemy, double reach, boolean retreat) {
@@ -61,34 +62,55 @@ public final class CombatTerrain {
         int end = Math.min(path.getNodeCount(), path.getNextNodeIndex() + 12);
         for (int i = path.getNextNodeIndex(); i < end; i++) {
             var node = path.getNode(i);
-            var sample = observe(previous, new Vec3(node.x + .5, node.y, node.z + .5));
+            var sample = observe(previous, new Vec3(node.x + .5, node.y, node.z + .5), false);
             policy.run(TERRAIN_ROUTE_SAFE, flag(sample.supported()), flag(sample.clear()), flag(sample.hazard()), sample.drop(), sample.rise());
             if (!policy.test(0)) return false;
             previous = sample.destination();
         }
-        return true;
+        return !dangerAt(previous);
+    }
+
+    public boolean inDanger() { return dangerAt(mob.position()); }
+
+    private boolean dangerAt(Vec3 point) {
+        if (hazardous(point.x,point.y,point.z)) return true;
+        double half=mob.getBbWidth()*.5-.02;
+        for(double dx:new double[]{-half,half}) for(double dz:new double[]{-half,half})
+            if(hazardousBlock(point.x+dx,point.y,point.z+dz)) return true;
+        return false;
     }
 
     public Observation observe(Vec3 start, Vec3 destination) {
+        return observe(start,destination,true);
+    }
+
+    private Observation observe(Vec3 start, Vec3 destination, boolean requireSafeEnd) {
         double distance = horizontalDistance(start, destination);
         if (distance > 8) return new Observation(destination, false, false, false, 0, 0, 0);
         int samples = Math.max(1, (int)Math.ceil(distance / .35));
         double y = start.y, drop = 0, rise = 0, roughness = 0;
         boolean clear = true, hazard = false;
+        boolean startedDanger=dangerAt(start), seenSafe=!startedDanger, touchedDanger=false, returnedDanger=false, lastDanger=startedDanger;
         double half = mob.getBbWidth() * .5 - .02;
         double[][] footprint = {{0,0},{-half,-half},{-half,half},{half,-half},{half,half}};
         for (int step = 1; step <= samples; step++) {
             double t = (double)step / samples;
             double x = start.x + (destination.x - start.x) * t;
             double z = start.z + (destination.z - start.z) * t;
+            boolean stepDanger=false;
             double floor = Double.NEGATIVE_INFINITY;
             double lowest = Double.POSITIVE_INFINITY;
             for (double[] corner : footprint) {
                 double support = support(x + corner[0], y, z + corner[1]);
                 if (!Double.isFinite(support)) return new Observation(new Vec3(x,y,z), false, clear, hazard, drop, rise, roughness);
                 floor = Math.max(floor, support); lowest = Math.min(lowest, support);
-                hazard |= hazardous(x + corner[0], support, z + corner[1]);
+                stepDanger |= hazardousBlock(x + corner[0], support, z + corner[1]);
             }
+            stepDanger |= hazardous(x,floor,z);
+            touchedDanger |= stepDanger;
+            returnedDanger |= seenSafe && stepDanger;
+            if(!stepDanger) seenSafe=true;
+            lastDanger=stepDanger;
             double change = floor - y;
             rise = Math.max(rise, Math.max(change, floor - lowest));
             drop = Math.max(drop, Math.max(-change, floor - lowest));
@@ -97,6 +119,8 @@ public final class CombatTerrain {
             clear &= mob.level().noCollision(mob, body);
             y = floor;
         }
+        policy.run(TERRAIN_ESCAPE,flag(startedDanger),flag(touchedDanger),flag(requireSafeEnd && lastDanger),flag(returnedDanger));
+        hazard=!policy.test(0);
         return new Observation(new Vec3(destination.x,y,destination.z), true, clear, hazard, drop, rise, roughness);
     }
 
@@ -105,7 +129,7 @@ public final class CombatTerrain {
         for (int y = (int)Math.floor(feetY + 1); y >= (int)Math.floor(feetY - 3); y--) {
             var pos = BlockPos.containing(x,y,z);
             if (!mob.level().hasChunkAt(pos)) return Double.NaN;
-            var shape = mob.level().getBlockState(pos).getCollisionShape(mob.level(), pos);
+            var shape = mob.level().getBlockState(pos).getCollisionShape(mob.level(), pos, net.minecraft.world.phys.shapes.CollisionContext.of(mob));
             double top = Double.NEGATIVE_INFINITY;
             for (var box : shape.toAabbs()) if (x >= pos.getX() + box.minX && x < pos.getX() + box.maxX
                     && z >= pos.getZ() + box.minZ && z < pos.getZ() + box.maxZ) {
@@ -118,13 +142,17 @@ public final class CombatTerrain {
     }
 
     private boolean hazardous(double x, double y, double z) {
+        for (double dx : new double[]{-.55,0,.55})
+            for (double dz : new double[]{-.55,0,.55})
+                if (hazardousBlock(x+dx,y,z+dz)) return true;
+        return false;
+    }
+
+    private boolean hazardousBlock(double x, double y, double z) {
         for (double offset : new double[]{-.01,.01,1.0}) {
             var pos = BlockPos.containing(x,y+offset,z);
-            var block = mob.level().getBlockState(pos);
-            if (!block.getFluidState().isEmpty() || block.is(BlockTags.FIRE)
-                    || block.is(Blocks.CACTUS) || block.is(Blocks.MAGMA_BLOCK)
-                    || block.is(Blocks.SWEET_BERRY_BUSH) || block.is(Blocks.POWDER_SNOW)
-                    || block.is(Blocks.CAMPFIRE) || block.is(Blocks.SOUL_CAMPFIRE)) return true;
+            if (!mob.level().hasChunkAt(pos)) return true;
+            if (hazards.inspect(mob.level(),pos,mob.level().getBlockState(pos)).dangerous()) return true;
         }
         return false;
     }

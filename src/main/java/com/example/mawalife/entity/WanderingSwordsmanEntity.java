@@ -149,6 +149,11 @@ public class WanderingSwordsmanEntity extends PathfinderMob {
     }
 
     @Override
+    protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level world) {
+        return new com.example.mawalife.entity.ai.SwordsmanNavigation(this,world);
+    }
+
+    @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
 
