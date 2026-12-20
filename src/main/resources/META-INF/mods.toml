@@ -1,14 +1,14 @@
 modLoader="javafml"
-loaderVersion="[43,)"
+loaderVersion="[47,)"
 license="MIT"
 
 [[mods]]
 modId="maw_alife_addon"
 version="1.0.0"
 displayName="MAW A-Life Addon"
+logoFile="logo.png"
 description='''
-The four primitives and Weapons のサンプルアドオンです。
-このファイルを参考にアドオンを作成してください。
+Adds wandering swordsmen with randomized appearances, elemental weapon loadouts, and Lisp-driven combat that considers terrain and equipment protection. Requires The four primitives and Weapons.
 '''
 authors="hiromichi-ngs"
 

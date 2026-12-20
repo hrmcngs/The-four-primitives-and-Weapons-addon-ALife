@@ -3,6 +3,8 @@
 **The four primitives and Weapons** のアドオンです。
 本体MODの武器や属性を使う A-Life Mob「放浪剣士 (wandering_swordsman)」を追加します。
 
+CurseForge掲載用の[紹介文・更新履歴・設定](docs/curseforge/upload-settings.md)。
+
 ## ディレクトリ構成
 
 ```
@@ -62,7 +64,7 @@ assets/maw_alife_addon/models/custom/saya/
 |------|------|
 | HP / 基礎攻撃力 | 40 / 7 |
 | 性格 | 中立。攻撃されるまでプレイヤーを狙わない。敵対Mobは視認したら交戦 |
-| 武器 | このアドオンの `gray_katana` に**風属性レベル3**を焼き込んで所持 |
+| 武器 | 短刀・刀の一刀流／二刀流。属性・ダメージ区分・拵えを個体ごとに抽選 |
 
 放浪剣士の黒い旅装は、cheyko の [Feng’yi Lihua](https://www.planetminecraft.com/skin/feng-yi-lihua/) をもとにした配色です。
 
@@ -91,7 +93,7 @@ Minecraftのチャット欄に貼り付けられるコマンドが出力され�
   正面の近接攻撃には刀でガードを試み、飛来物が当たりそうなら横に避ける。
   斬撃や発動済みの技は予備動作を出し切り、相手が距離や角度を変えると空振りする。
   溜め中に攻撃を察知すると、先に当てて倒せる見込みがあれば技を放ち、そうでなければ回避またはガードへ移る。
-  反撃の見積もりの45%で倒れると判断したときは踏み込まず、間合いと残り体力から交戦相手を見直す。
+  反撃が危険なときは一度離脱し、短い待機後に攻め直す。足場や攻撃の予備動作も判断する。
 
 放浪剣士のAIは `src/main/resources/assets/maw_alife_addon/ai/` にあるCommon Lispの関数で調整できます。
 
@@ -258,6 +260,16 @@ run_quick.bat -o
 ```
 
 GitHub Actions（[.github/workflows/build.yml](.github/workflows/build.yml)）も同じスクリプトを使い、push するたびに本体MOD jar と addon jar を自動ビルドします。生成物は Actions 実行ページの **Artifacts** からダウンロードできます。
+
+### JARをビルドする
+
+```bash
+bash build.sh            # 本体JARを用意し、配布用JARをビルド
+bash build.sh --offline  # キャッシュ済みの依存関係を使用
+bash build.sh --clean    # 前回の成果物を消してビルド
+```
+
+生成先は `build/libs/` です。実行後にJARのパスを表示します。
 
 ### 直接 gradle を叩く場合
 

@@ -1,0 +1,3104 @@
+{
+  "meta": {
+    "format_version": "5.0",
+    "model_format": "free",
+    "box_uv": false
+  },
+  "name": "alife-crossed-blades",
+  "model_identifier": "",
+  "visible_box": [
+    1,
+    1,
+    0
+  ],
+  "variable_placeholders": "",
+  "multi_file_ruleset": "",
+  "variable_placeholder_buttons": [],
+  "timeline_setups": [],
+  "unhandled_root_fields": {},
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "editor_state": {
+    "save_path": "",
+    "export_path": "",
+    "saved": true,
+    "added_models": 0,
+    "mode": "edit",
+    "tool": "",
+    "exploded_view": false,
+    "uv_viewport": {
+      "zoom": 1,
+      "offset": [
+        0,
+        0
+      ]
+    },
+    "previews": {
+      "media": {
+        "position": [
+          -40,
+          32,
+          -40
+        ],
+        "target": [
+          0,
+          12,
+          0
+        ],
+        "orthographic": false,
+        "zoom": 0.5,
+        "angle": null
+      },
+      "no_aa_media": {
+        "position": [
+          -40,
+          32,
+          -40
+        ],
+        "target": [
+          0,
+          12,
+          0
+        ],
+        "orthographic": false,
+        "zoom": 0.5,
+        "angle": null
+      },
+      "main": {
+        "position": [
+          1.1403,
+          0.53708,
+          80.125
+        ],
+        "target": [
+          1.1403,
+          0.53708,
+          0.125
+        ],
+        "orthographic": true,
+        "zoom": 1.33702,
+        "angle": null
+      },
+      "maw_crossed_shot": {
+        "position": [
+          1.1403,
+          0.53708,
+          80.125
+        ],
+        "target": [
+          1.1403,
+          0.53708,
+          0.125
+        ],
+        "orthographic": true,
+        "zoom": 1.33702,
+        "angle": null
+      }
+    },
+    "selected_elements": [],
+    "selected_groups": [],
+    "mesh_selection": {}
+  },
+  "elements": [
+    {
+      "name": "katana_1",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.1,
+        3.575,
+        0.45
+      ],
+      "to": [
+        0.1,
+        7.475,
+        0.75
+      ],
+      "autouv": 0,
+      "color": 6,
+      "origin": [
+        3.4,
+        -3.705,
+        -3.55
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            0,
+            8.25,
+            3
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            2,
+            8,
+            2.25,
+            11
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            3,
+            8,
+            3.25,
+            11
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            8,
+            3,
+            8.25,
+            6
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            3.25,
+            12.25,
+            3,
+            12
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            12.25,
+            3,
+            12,
+            3.25
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "c7dbdef1-5729-45f2-8b19-2fc7c11ea524"
+    },
+    {
+      "name": "katana_2",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.2,
+        3.575,
+        0.75
+      ],
+      "to": [
+        0.2,
+        7.475,
+        1.25
+      ],
+      "autouv": 0,
+      "color": 2,
+      "origin": [
+        3.5,
+        -3.705,
+        -2.85
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1,
+            4,
+            1.5,
+            7
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            5,
+            0,
+            5.5,
+            3
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            2,
+            5,
+            2.5,
+            8
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            3,
+            5,
+            3.5,
+            8
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            10.5,
+            4.5,
+            10,
+            4
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            5.5,
+            10,
+            5,
+            10.5
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "987edb18-e524-4f37-81dc-c13f10ad1612"
+    },
+    {
+      "name": "katana_3",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.1,
+        -2.925,
+        0.25
+      ],
+      "to": [
+        0.1,
+        3.575,
+        0.55
+      ],
+      "autouv": 0,
+      "color": 5,
+      "origin": [
+        3.4,
+        -3.705,
+        -3.55
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6,
+            2,
+            6.25,
+            7
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            7,
+            0,
+            7.25,
+            5
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            1,
+            7,
+            1.25,
+            12
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            4,
+            7,
+            4.25,
+            12
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            4.25,
+            12.25,
+            4,
+            12
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            12.25,
+            4,
+            12,
+            4.25
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "6197e040-a15f-4251-bfbe-dae3b7215f60"
+    },
+    {
+      "name": "katana_4",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.2,
+        -2.925,
+        0.55
+      ],
+      "to": [
+        0.2,
+        3.575,
+        1.05
+      ],
+      "autouv": 0,
+      "color": 6,
+      "origin": [
+        3.5,
+        -3.705,
+        -2.85
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            0,
+            2.5,
+            5
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            3,
+            0,
+            3.5,
+            5
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            4,
+            0.5,
+            9
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            4,
+            0,
+            4.5,
+            5
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            10.5,
+            5.5,
+            10,
+            5
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            6.5,
+            10,
+            6,
+            10.5
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "37fff076-2914-4ba1-ab5e-9724e89fc71f"
+    },
+    {
+      "name": "katana_5",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.1,
+        7.475,
+        0.7
+      ],
+      "to": [
+        0.1,
+        8.775,
+        1
+      ],
+      "autouv": 0,
+      "color": 6,
+      "origin": [
+        3.4,
+        -3.705,
+        -3.55
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7,
+            10,
+            7.25,
+            11
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            10,
+            7,
+            10.25,
+            8
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            8,
+            10,
+            8.25,
+            11
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            10,
+            8,
+            10.25,
+            9
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            5.25,
+            12.25,
+            5,
+            12
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            12.25,
+            5,
+            12,
+            5.25
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "b399cda1-9ddf-4318-8fb9-5844b0d7a865"
+    },
+    {
+      "name": "katana_6",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.2,
+        7.475,
+        1
+      ],
+      "to": [
+        0.2,
+        8.775,
+        1.5
+      ],
+      "autouv": 0,
+      "color": 5,
+      "origin": [
+        3.5,
+        -3.705,
+        -2.85
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            9,
+            0,
+            9.5,
+            1
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            9,
+            1,
+            9.5,
+            2
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            9,
+            2,
+            9.5,
+            3
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            9,
+            3,
+            9.5,
+            4
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            9.5,
+            10.5,
+            9,
+            10
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            10.5,
+            9,
+            10,
+            9.5
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "5223d8ab-746f-4d69-bbb5-51c66c5af4c5"
+    },
+    {
+      "name": "katana_7",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.1,
+        8.775,
+        0.95
+      ],
+      "to": [
+        0.1,
+        10.075,
+        1.25
+      ],
+      "autouv": 0,
+      "color": 8,
+      "origin": [
+        3.4,
+        -3.705,
+        -3.55
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            10,
+            10.25,
+            11
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            11,
+            0.25,
+            12
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            2,
+            11,
+            2.25,
+            12
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            11,
+            2,
+            11.25,
+            3
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            6.25,
+            12.25,
+            6,
+            12
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            12.25,
+            6,
+            12,
+            6.25
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "93796aa3-78c5-4788-a835-c2ce8cdb90e0"
+    },
+    {
+      "name": "katana_8",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.2,
+        8.775,
+        1.25
+      ],
+      "to": [
+        0.2,
+        10.075,
+        1.75
+      ],
+      "autouv": 0,
+      "color": 5,
+      "origin": [
+        3.5,
+        -3.705,
+        -2.85
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            9,
+            4,
+            9.5,
+            5
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            5,
+            9,
+            5.5,
+            10
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            9,
+            5,
+            9.5,
+            6
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            9,
+            6.5,
+            10
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            3.5,
+            11.5,
+            3,
+            11
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            11.5,
+            3,
+            11,
+            3.5
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "2cde6422-e374-4e0a-81fc-517561d73517"
+    },
+    {
+      "name": "katana_9",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.1,
+        10.075,
+        1.2
+      ],
+      "to": [
+        0.1,
+        10.725,
+        1.5
+      ],
+      "autouv": 0,
+      "color": 7,
+      "origin": [
+        3.4,
+        -3.705,
+        -3.55
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            8,
+            11.25,
+            8.5
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            9,
+            11,
+            9.25,
+            11.5
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            11,
+            9,
+            11.25,
+            9.5
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            10,
+            11,
+            10.25,
+            11.5
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            7.25,
+            12.25,
+            7,
+            12
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            12.25,
+            7,
+            12,
+            7.25
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "95418b25-c4d7-459c-aefb-0951ef65f34d"
+    },
+    {
+      "name": "katana_10",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.1,
+        10.725,
+        1.45
+      ],
+      "to": [
+        0.1,
+        11.375,
+        1.75
+      ],
+      "autouv": 0,
+      "color": 9,
+      "origin": [
+        3.4,
+        -3.705,
+        -3.55
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            10,
+            11.25,
+            10.5
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            11,
+            11,
+            11.25,
+            11.5
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            12,
+            0.25,
+            12.5
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            12,
+            0,
+            12.25,
+            0.5
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            8.25,
+            12.25,
+            8,
+            12
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            12.25,
+            8,
+            12,
+            8.25
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "fb6812b6-79a7-4e08-8142-e7b9e8050ec5"
+    },
+    {
+      "name": "katana_11",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.1,
+        11.375,
+        1.7
+      ],
+      "to": [
+        0.1,
+        11.7,
+        2
+      ],
+      "autouv": 0,
+      "color": 9,
+      "origin": [
+        3.4,
+        -3.705,
+        -3.55
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            9,
+            12,
+            9.25,
+            12.25
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            12,
+            9,
+            12.25,
+            9.25
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            10,
+            12,
+            10.25,
+            12.25
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            12,
+            10,
+            12.25,
+            10.25
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            11.25,
+            12.25,
+            11,
+            12
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            12.25,
+            11,
+            12,
+            11.25
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "15cc5023-f86a-4839-a6f1-5547e028fd6c"
+    },
+    {
+      "name": "katana_12",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.2,
+        10.075,
+        1.5
+      ],
+      "to": [
+        0.2,
+        10.725,
+        2
+      ],
+      "autouv": 0,
+      "color": 4,
+      "origin": [
+        3.5,
+        -3.705,
+        -2.85
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            4,
+            11.5,
+            4.5
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            5,
+            11,
+            5.5,
+            11.5
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            11,
+            5,
+            11.5,
+            5.5
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            11,
+            6.5,
+            11.5
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            11.5,
+            6.5,
+            11,
+            6
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            7.5,
+            11,
+            7,
+            11.5
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "83219119-67dd-48b3-80a4-646e230dfbda"
+    },
+    {
+      "name": "katana_13",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.2,
+        10.725,
+        1.75
+      ],
+      "to": [
+        0.2,
+        11.375,
+        2
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        3.5,
+        -3.705,
+        -2.85
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            7,
+            11.5,
+            7.5
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            1,
+            12,
+            1.25,
+            12.5
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            8,
+            11,
+            8.5,
+            11.5
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            12,
+            1,
+            12.25,
+            1.5
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            2.5,
+            12.25,
+            2,
+            12
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            12.5,
+            2,
+            12,
+            2.25
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "3c82d0e2-9caf-4054-821b-43ae1d2966b8"
+    },
+    {
+      "name": "katana_14",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.4,
+        -6.435,
+        0.25
+      ],
+      "to": [
+        0.4,
+        -4.16,
+        1.05
+      ],
+      "autouv": 0,
+      "color": 3,
+      "origin": [
+        3,
+        -5.98,
+        -5.15
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1.5,
+            3.5
+          ],
+          "texture": 3
+        },
+        "east": {
+          "uv": [
+            2,
+            0,
+            3.5,
+            3.5
+          ],
+          "texture": 3
+        },
+        "south": {
+          "uv": [
+            0,
+            4,
+            1.5,
+            7.5
+          ],
+          "texture": 3
+        },
+        "west": {
+          "uv": [
+            4,
+            0,
+            5.5,
+            3.5
+          ],
+          "texture": 3
+        },
+        "up": {
+          "uv": [
+            7.5,
+            3.5,
+            6,
+            2
+          ],
+          "texture": 3
+        },
+        "down": {
+          "uv": [
+            5.5,
+            6,
+            4,
+            7.5
+          ],
+          "texture": 3
+        }
+      },
+      "type": "cube",
+      "uuid": "0818c5cc-b377-432f-a613-411f6d56f38c"
+    },
+    {
+      "name": "katana_15",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.4,
+        -6.955,
+        0.45
+      ],
+      "to": [
+        0.4,
+        -6.435,
+        1.05
+      ],
+      "autouv": 0,
+      "color": 4,
+      "origin": [
+        3,
+        -5.98,
+        -5.15
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            8,
+            1.5,
+            9
+          ],
+          "texture": 3
+        },
+        "east": {
+          "uv": [
+            4,
+            8,
+            5,
+            9
+          ],
+          "texture": 3
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            9.5,
+            1
+          ],
+          "texture": 3
+        },
+        "west": {
+          "uv": [
+            8,
+            4,
+            9,
+            5
+          ],
+          "texture": 3
+        },
+        "up": {
+          "uv": [
+            3.5,
+            9,
+            2,
+            8
+          ],
+          "texture": 3
+        },
+        "down": {
+          "uv": [
+            9.5,
+            2,
+            8,
+            3
+          ],
+          "texture": 3
+        }
+      },
+      "type": "cube",
+      "uuid": "acb41e0f-122d-4c9d-abeb-4a9df2be5b6b"
+    },
+    {
+      "name": "katana_16",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.4,
+        -8.385,
+        0.45
+      ],
+      "to": [
+        0.4,
+        -6.955,
+        1.25
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        3,
+        -5.98,
+        -5.15
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            4,
+            3.5,
+            6
+          ],
+          "texture": 3
+        },
+        "east": {
+          "uv": [
+            4,
+            4,
+            5.5,
+            6
+          ],
+          "texture": 3
+        },
+        "south": {
+          "uv": [
+            6,
+            0,
+            7.5,
+            2
+          ],
+          "texture": 3
+        },
+        "west": {
+          "uv": [
+            2,
+            6,
+            3.5,
+            8
+          ],
+          "texture": 3
+        },
+        "up": {
+          "uv": [
+            7.5,
+            5.5,
+            6,
+            4
+          ],
+          "texture": 3
+        },
+        "down": {
+          "uv": [
+            7.5,
+            6,
+            6,
+            7.5
+          ],
+          "texture": 3
+        }
+      },
+      "type": "cube",
+      "uuid": "8d74e37c-910a-46f4-b7a9-4d1be1d1ec75"
+    },
+    {
+      "name": "katana_17",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.8,
+        -4.16,
+        -0.4
+      ],
+      "to": [
+        0.8,
+        -3.835,
+        1.7
+      ],
+      "autouv": 0,
+      "color": 6,
+      "origin": [
+        2.6,
+        -5.98,
+        -4.9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            8,
+            14,
+            9
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            16,
+            1
+          ],
+          "texture": 1
+        },
+        "south": {
+          "uv": [
+            8,
+            12,
+            14,
+            13
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            8,
+            4,
+            16,
+            5
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            6,
+            8,
+            0,
+            0
+          ],
+          "texture": 1
+        },
+        "down": {
+          "uv": [
+            6,
+            8,
+            0,
+            16
+          ],
+          "texture": 1
+        }
+      },
+      "type": "cube",
+      "uuid": "1c016ab4-b661-4e85-8630-e206d1547afa"
+    },
+    {
+      "name": "katana_18",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.4,
+        -9.165,
+        0.45
+      ],
+      "to": [
+        0.4,
+        -8.385,
+        1.25
+      ],
+      "autouv": 0,
+      "color": 8,
+      "origin": [
+        3,
+        -7.41,
+        -5.15
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            0,
+            7,
+            2
+          ],
+          "texture": 2
+        },
+        "east": {
+          "uv": [
+            4,
+            4,
+            7,
+            6
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            0,
+            8,
+            3,
+            10
+          ],
+          "texture": 2
+        },
+        "west": {
+          "uv": [
+            8,
+            0,
+            11,
+            2
+          ],
+          "texture": 2
+        },
+        "up": {
+          "uv": [
+            3,
+            3,
+            0,
+            0
+          ],
+          "texture": 2
+        },
+        "down": {
+          "uv": [
+            3,
+            4,
+            0,
+            7
+          ],
+          "texture": 2
+        }
+      },
+      "type": "cube",
+      "uuid": "341bf927-2d28-4b2d-9542-b8d9118f435a"
+    },
+    {
+      "name": "katana_19",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.2,
+        -3.835,
+        0.25
+      ],
+      "to": [
+        0.2,
+        -2.925,
+        1.05
+      ],
+      "autouv": 0,
+      "color": 9,
+      "origin": [
+        -0.4,
+        -14.3,
+        -15.25
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            3,
+            1
+          ],
+          "texture": 4
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            3,
+            1
+          ],
+          "texture": 4
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            3,
+            1
+          ],
+          "texture": 4
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            3,
+            1
+          ],
+          "texture": 4
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            3,
+            1
+          ],
+          "texture": 4
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            3,
+            1
+          ],
+          "texture": 4
+        }
+      },
+      "type": "cube",
+      "uuid": "ebfa6c04-ea93-4fd4-83fe-45d15b51da15"
+    },
+    {
+      "name": "tanto_1",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.4,
+        -6.955,
+        -1.15
+      ],
+      "to": [
+        0.4,
+        -6.435,
+        -0.55
+      ],
+      "autouv": 0,
+      "color": 6,
+      "origin": [
+        3,
+        -5.98,
+        -6.75
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            7,
+            8.75,
+            7.5
+          ],
+          "texture": 5
+        },
+        "east": {
+          "uv": [
+            9,
+            2,
+            9.5,
+            2.5
+          ],
+          "texture": 5
+        },
+        "south": {
+          "uv": [
+            8,
+            8,
+            8.75,
+            8.5
+          ],
+          "texture": 5
+        },
+        "west": {
+          "uv": [
+            9,
+            3,
+            9.5,
+            3.5
+          ],
+          "texture": 5
+        },
+        "up": {
+          "uv": [
+            9.75,
+            0.5,
+            9,
+            0
+          ],
+          "texture": 5
+        },
+        "down": {
+          "uv": [
+            1.75,
+            9,
+            1,
+            9.5
+          ],
+          "texture": 5
+        }
+      },
+      "type": "cube",
+      "uuid": "c9464158-cc89-4bb5-9eb7-08c1b9f53e52"
+    },
+    {
+      "name": "tanto_2",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.4,
+        -9.035,
+        -1.15
+      ],
+      "to": [
+        0.4,
+        -6.955,
+        -0.35
+      ],
+      "autouv": 0,
+      "color": 8,
+      "origin": [
+        3,
+        -5.98,
+        -6.75
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7,
+            4,
+            7.75,
+            5.5
+          ],
+          "texture": 5
+        },
+        "east": {
+          "uv": [
+            5,
+            7,
+            5.75,
+            8.5
+          ],
+          "texture": 5
+        },
+        "south": {
+          "uv": [
+            6,
+            7,
+            6.75,
+            8.5
+          ],
+          "texture": 5
+        },
+        "west": {
+          "uv": [
+            7,
+            6,
+            7.75,
+            7.5
+          ],
+          "texture": 5
+        },
+        "up": {
+          "uv": [
+            8.75,
+            0.75,
+            8,
+            0
+          ],
+          "texture": 5
+        },
+        "down": {
+          "uv": [
+            8.75,
+            1,
+            8,
+            1.75
+          ],
+          "texture": 5
+        }
+      },
+      "type": "cube",
+      "uuid": "b6e9edb2-415e-44eb-a8d4-074b96b2d745"
+    },
+    {
+      "name": "tanto_3",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.4,
+        -6.435,
+        -1.35
+      ],
+      "to": [
+        0.4,
+        -4.16,
+        -0.55
+      ],
+      "autouv": 0,
+      "color": 8,
+      "origin": [
+        3,
+        -5.98,
+        -6.75
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            7,
+            2.75,
+            8.75
+          ],
+          "texture": 5
+        },
+        "east": {
+          "uv": [
+            7,
+            2,
+            7.75,
+            3.75
+          ],
+          "texture": 5
+        },
+        "south": {
+          "uv": [
+            3,
+            7,
+            3.75,
+            8.75
+          ],
+          "texture": 5
+        },
+        "west": {
+          "uv": [
+            4,
+            7,
+            4.75,
+            8.75
+          ],
+          "texture": 5
+        },
+        "up": {
+          "uv": [
+            8.75,
+            2.75,
+            8,
+            2
+          ],
+          "texture": 5
+        },
+        "down": {
+          "uv": [
+            8.75,
+            3,
+            8,
+            3.75
+          ],
+          "texture": 5
+        }
+      },
+      "type": "cube",
+      "uuid": "f60da4d7-2081-46d4-9f9d-54574369997b"
+    },
+    {
+      "name": "tanto_4",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.1,
+        -3.9,
+        -1.35
+      ],
+      "to": [
+        0.1,
+        5.2,
+        -1.05
+      ],
+      "autouv": 0,
+      "color": 2,
+      "origin": [
+        3.4,
+        -4.68,
+        -5.15
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            0,
+            4.25,
+            7
+          ],
+          "texture": 5
+        },
+        "east": {
+          "uv": [
+            5,
+            0,
+            5.25,
+            7
+          ],
+          "texture": 5
+        },
+        "south": {
+          "uv": [
+            6,
+            0,
+            6.25,
+            7
+          ],
+          "texture": 5
+        },
+        "west": {
+          "uv": [
+            0,
+            7,
+            0.25,
+            14
+          ],
+          "texture": 5
+        },
+        "up": {
+          "uv": [
+            11.25,
+            2.25,
+            11,
+            2
+          ],
+          "texture": 5
+        },
+        "down": {
+          "uv": [
+            3.25,
+            11,
+            3,
+            11.25
+          ],
+          "texture": 5
+        }
+      },
+      "type": "cube",
+      "uuid": "20b0778c-5309-4723-9628-7de91492f2f3"
+    },
+    {
+      "name": "tanto_5",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.2,
+        -3.9,
+        -1.05
+      ],
+      "to": [
+        0.2,
+        5.2,
+        -0.55
+      ],
+      "autouv": 0,
+      "color": 5,
+      "origin": [
+        3.5,
+        -4.68,
+        -4.45
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            0.5,
+            7
+          ],
+          "texture": 5
+        },
+        "east": {
+          "uv": [
+            1,
+            0,
+            1.5,
+            7
+          ],
+          "texture": 5
+        },
+        "south": {
+          "uv": [
+            2,
+            0,
+            2.5,
+            7
+          ],
+          "texture": 5
+        },
+        "west": {
+          "uv": [
+            3,
+            0,
+            3.5,
+            7
+          ],
+          "texture": 5
+        },
+        "up": {
+          "uv": [
+            4.5,
+            9.5,
+            4,
+            9
+          ],
+          "texture": 5
+        },
+        "down": {
+          "uv": [
+            9.5,
+            4,
+            9,
+            4.5
+          ],
+          "texture": 5
+        }
+      },
+      "type": "cube",
+      "uuid": "9bfe55aa-3cfc-47f8-9e2d-8413341a490d"
+    },
+    {
+      "name": "tanto_6",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.1,
+        5.2,
+        -1.15
+      ],
+      "to": [
+        0.1,
+        6.5,
+        -0.85
+      ],
+      "autouv": 0,
+      "color": 8,
+      "origin": [
+        3.4,
+        -4.68,
+        -5.15
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7,
+            9,
+            7.25,
+            10
+          ],
+          "texture": 5
+        },
+        "east": {
+          "uv": [
+            9,
+            7,
+            9.25,
+            8
+          ],
+          "texture": 5
+        },
+        "south": {
+          "uv": [
+            8,
+            9,
+            8.25,
+            10
+          ],
+          "texture": 5
+        },
+        "west": {
+          "uv": [
+            9,
+            8,
+            9.25,
+            9
+          ],
+          "texture": 5
+        },
+        "up": {
+          "uv": [
+            11.25,
+            4.25,
+            11,
+            4
+          ],
+          "texture": 5
+        },
+        "down": {
+          "uv": [
+            5.25,
+            11,
+            5,
+            11.25
+          ],
+          "texture": 5
+        }
+      },
+      "type": "cube",
+      "uuid": "60216cf3-c016-433d-865b-284e18a4a8dd"
+    },
+    {
+      "name": "tanto_7",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.2,
+        5.2,
+        -0.85
+      ],
+      "to": [
+        0.2,
+        6.5,
+        -0.35
+      ],
+      "autouv": 0,
+      "color": 3,
+      "origin": [
+        3.5,
+        -4.68,
+        -4.45
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            4,
+            8.5,
+            5
+          ],
+          "texture": 5
+        },
+        "east": {
+          "uv": [
+            8,
+            5,
+            8.5,
+            6
+          ],
+          "texture": 5
+        },
+        "south": {
+          "uv": [
+            8,
+            6,
+            8.5,
+            7
+          ],
+          "texture": 5
+        },
+        "west": {
+          "uv": [
+            7,
+            8,
+            7.5,
+            9
+          ],
+          "texture": 5
+        },
+        "up": {
+          "uv": [
+            9.5,
+            9.5,
+            9,
+            9
+          ],
+          "texture": 5
+        },
+        "down": {
+          "uv": [
+            10.5,
+            0,
+            10,
+            0.5
+          ],
+          "texture": 5
+        }
+      },
+      "type": "cube",
+      "uuid": "975537f0-36dc-48a9-8372-14fcb7e5ee2f"
+    },
+    {
+      "name": "tanto_8",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.1,
+        6.5,
+        -0.9
+      ],
+      "to": [
+        0.1,
+        7.15,
+        -0.6
+      ],
+      "autouv": 0,
+      "color": 8,
+      "origin": [
+        3.4,
+        -4.68,
+        -5.15
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            6,
+            10.25,
+            6.5
+          ],
+          "texture": 5
+        },
+        "east": {
+          "uv": [
+            7,
+            10,
+            7.25,
+            10.5
+          ],
+          "texture": 5
+        },
+        "south": {
+          "uv": [
+            10,
+            7,
+            10.25,
+            7.5
+          ],
+          "texture": 5
+        },
+        "west": {
+          "uv": [
+            8,
+            10,
+            8.25,
+            10.5
+          ],
+          "texture": 5
+        },
+        "up": {
+          "uv": [
+            11.25,
+            5.25,
+            11,
+            5
+          ],
+          "texture": 5
+        },
+        "down": {
+          "uv": [
+            6.25,
+            11,
+            6,
+            11.25
+          ],
+          "texture": 5
+        }
+      },
+      "type": "cube",
+      "uuid": "a430a218-81da-4f81-977e-d016ba7dfc2e"
+    },
+    {
+      "name": "tanto_9",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.1,
+        7.15,
+        -0.65
+      ],
+      "to": [
+        0.1,
+        7.8,
+        -0.35
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        3.4,
+        -4.68,
+        -5.15
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            8,
+            10.25,
+            8.5
+          ],
+          "texture": 5
+        },
+        "east": {
+          "uv": [
+            9,
+            10,
+            9.25,
+            10.5
+          ],
+          "texture": 5
+        },
+        "south": {
+          "uv": [
+            10,
+            9,
+            10.25,
+            9.5
+          ],
+          "texture": 5
+        },
+        "west": {
+          "uv": [
+            10,
+            10,
+            10.25,
+            10.5
+          ],
+          "texture": 5
+        },
+        "up": {
+          "uv": [
+            11.25,
+            6.25,
+            11,
+            6
+          ],
+          "texture": 5
+        },
+        "down": {
+          "uv": [
+            7.25,
+            11,
+            7,
+            11.25
+          ],
+          "texture": 5
+        }
+      },
+      "type": "cube",
+      "uuid": "3ab8fde8-7cc4-4b8a-919c-0710f32cd4cd"
+    },
+    {
+      "name": "tanto_10",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.1,
+        7.8,
+        -0.4
+      ],
+      "to": [
+        0.1,
+        8.125,
+        -0.1
+      ],
+      "autouv": 0,
+      "color": 2,
+      "origin": [
+        3.4,
+        -4.68,
+        -5.15
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            7,
+            11.25,
+            7.25
+          ],
+          "texture": 5
+        },
+        "east": {
+          "uv": [
+            8,
+            11,
+            8.25,
+            11.25
+          ],
+          "texture": 5
+        },
+        "south": {
+          "uv": [
+            11,
+            8,
+            11.25,
+            8.25
+          ],
+          "texture": 5
+        },
+        "west": {
+          "uv": [
+            9,
+            11,
+            9.25,
+            11.25
+          ],
+          "texture": 5
+        },
+        "up": {
+          "uv": [
+            11.25,
+            9.25,
+            11,
+            9
+          ],
+          "texture": 5
+        },
+        "down": {
+          "uv": [
+            10.25,
+            11,
+            10,
+            11.25
+          ],
+          "texture": 5
+        }
+      },
+      "type": "cube",
+      "uuid": "0e08c901-c86f-45a4-b795-afbb0dede8b3"
+    },
+    {
+      "name": "tanto_11",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.2,
+        6.5,
+        -0.6
+      ],
+      "to": [
+        0.2,
+        7.15,
+        -0.1
+      ],
+      "autouv": 0,
+      "color": 3,
+      "origin": [
+        3.5,
+        -4.68,
+        -4.45
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1,
+            10,
+            1.5,
+            10.5
+          ],
+          "texture": 5
+        },
+        "east": {
+          "uv": [
+            2,
+            10,
+            2.5,
+            10.5
+          ],
+          "texture": 5
+        },
+        "south": {
+          "uv": [
+            10,
+            2,
+            10.5,
+            2.5
+          ],
+          "texture": 5
+        },
+        "west": {
+          "uv": [
+            3,
+            10,
+            3.5,
+            10.5
+          ],
+          "texture": 5
+        },
+        "up": {
+          "uv": [
+            10.5,
+            3.5,
+            10,
+            3
+          ],
+          "texture": 5
+        },
+        "down": {
+          "uv": [
+            4.5,
+            10,
+            4,
+            10.5
+          ],
+          "texture": 5
+        }
+      },
+      "type": "cube",
+      "uuid": "eb27da90-8b19-44ba-8ae0-bb58a0537e62"
+    },
+    {
+      "name": "tanto_12",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.2,
+        7.15,
+        -0.35
+      ],
+      "to": [
+        0.2,
+        7.8,
+        -0.1
+      ],
+      "autouv": 0,
+      "color": 3,
+      "origin": [
+        3.5,
+        -4.68,
+        -4.45
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            4,
+            10.5,
+            4.5
+          ],
+          "texture": 5
+        },
+        "east": {
+          "uv": [
+            11,
+            0,
+            11.25,
+            0.5
+          ],
+          "texture": 5
+        },
+        "south": {
+          "uv": [
+            5,
+            10,
+            5.5,
+            10.5
+          ],
+          "texture": 5
+        },
+        "west": {
+          "uv": [
+            1,
+            11,
+            1.25,
+            11.5
+          ],
+          "texture": 5
+        },
+        "up": {
+          "uv": [
+            11.5,
+            1.25,
+            11,
+            1
+          ],
+          "texture": 5
+        },
+        "down": {
+          "uv": [
+            2.5,
+            11,
+            2,
+            11.25
+          ],
+          "texture": 5
+        }
+      },
+      "type": "cube",
+      "uuid": "17f33a8a-81ac-4fa1-8c28-3f7b4cccb049"
+    },
+    {
+      "name": "tanto_13",
+      "box_uv": false,
+      "render_order": "default",
+      "locked": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.55,
+        -4.16,
+        -1.75
+      ],
+      "to": [
+        0.55,
+        -3.835,
+        -0.15
+      ],
+      "autouv": 0,
+      "color": 3,
+      "origin": [
+        2.6,
+        -5.98,
+        -6.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            5,
+            11,
+            5.25
+          ],
+          "texture": 5
+        },
+        "east": {
+          "uv": [
+            9,
+            1,
+            10.5,
+            1.25
+          ],
+          "texture": 5
+        },
+        "south": {
+          "uv": [
+            6,
+            10,
+            7,
+            10.25
+          ],
+          "texture": 5
+        },
+        "west": {
+          "uv": [
+            2,
+            9,
+            3.5,
+            9.25
+          ],
+          "texture": 5
+        },
+        "up": {
+          "uv": [
+            8,
+            1.5,
+            7,
+            0
+          ],
+          "texture": 5
+        },
+        "down": {
+          "uv": [
+            2,
+            7,
+            1,
+            8.5
+          ],
+          "texture": 5
+        }
+      },
+      "type": "cube",
+      "uuid": "7fc6c2f1-f307-4be0-bb2e-ccd42597c2f3"
+    }
+  ],
+  "groups": [
+    {
+      "name": "Katana (long)",
+      "uuid": "532c10d5-96b9-453f-86f6-5a10d1378f45",
+      "export": true,
+      "locked": false,
+      "scope": 0,
+      "selected": false,
+      "visibility": true,
+      "_static": {
+        "properties": {},
+        "temp_data": {}
+      },
+      "origin": [
+        0,
+        0,
+        0.8
+      ],
+      "rotation": [
+        0,
+        90,
+        -40
+      ],
+      "color": 0,
+      "children": [],
+      "reset": false,
+      "shade": true,
+      "mirror_uv": false,
+      "autouv": 0,
+      "isOpen": true,
+      "primary_selected": false
+    },
+    {
+      "name": "Kodachi (small_sword)",
+      "uuid": "4d8bb9d4-4a4d-4d95-b206-609fc7528323",
+      "export": true,
+      "locked": false,
+      "scope": 0,
+      "selected": false,
+      "visibility": true,
+      "_static": {
+        "properties": {},
+        "temp_data": {}
+      },
+      "origin": [
+        0,
+        0,
+        -0.8
+      ],
+      "rotation": [
+        0,
+        90,
+        40
+      ],
+      "color": 0,
+      "children": [],
+      "reset": false,
+      "shade": true,
+      "mirror_uv": false,
+      "autouv": 0,
+      "isOpen": true,
+      "primary_selected": false
+    }
+  ],
+  "outliner": [
+    {
+      "uuid": "532c10d5-96b9-453f-86f6-5a10d1378f45",
+      "isOpen": true,
+      "children": [
+        "c7dbdef1-5729-45f2-8b19-2fc7c11ea524",
+        "987edb18-e524-4f37-81dc-c13f10ad1612",
+        "6197e040-a15f-4251-bfbe-dae3b7215f60",
+        "37fff076-2914-4ba1-ab5e-9724e89fc71f",
+        "b399cda1-9ddf-4318-8fb9-5844b0d7a865",
+        "5223d8ab-746f-4d69-bbb5-51c66c5af4c5",
+        "93796aa3-78c5-4788-a835-c2ce8cdb90e0",
+        "2cde6422-e374-4e0a-81fc-517561d73517",
+        "95418b25-c4d7-459c-aefb-0951ef65f34d",
+        "fb6812b6-79a7-4e08-8142-e7b9e8050ec5",
+        "15cc5023-f86a-4839-a6f1-5547e028fd6c",
+        "83219119-67dd-48b3-80a4-646e230dfbda",
+        "3c82d0e2-9caf-4054-821b-43ae1d2966b8",
+        "0818c5cc-b377-432f-a613-411f6d56f38c",
+        "acb41e0f-122d-4c9d-abeb-4a9df2be5b6b",
+        "8d74e37c-910a-46f4-b7a9-4d1be1d1ec75",
+        "1c016ab4-b661-4e85-8630-e206d1547afa",
+        "341bf927-2d28-4b2d-9542-b8d9118f435a",
+        "ebfa6c04-ea93-4fd4-83fe-45d15b51da15"
+      ]
+    },
+    {
+      "uuid": "4d8bb9d4-4a4d-4d95-b206-609fc7528323",
+      "isOpen": true,
+      "children": [
+        "c9464158-cc89-4bb5-9eb7-08c1b9f53e52",
+        "b6e9edb2-415e-44eb-a8d4-074b96b2d745",
+        "f60da4d7-2081-46d4-9f9d-54574369997b",
+        "20b0778c-5309-4723-9628-7de91492f2f3",
+        "9bfe55aa-3cfc-47f8-9e2d-8413341a490d",
+        "60216cf3-c016-433d-865b-284e18a4a8dd",
+        "975537f0-36dc-48a9-8372-14fcb7e5ee2f",
+        "a430a218-81da-4f81-977e-d016ba7dfc2e",
+        "3ab8fde8-7cc4-4b8a-919c-0710f32cd4cd",
+        "0e08c901-c86f-45a4-b795-afbb0dede8b3",
+        "eb27da90-8b19-44ba-8ae0-bb58a0537e62",
+        "17f33a8a-81ac-4fa1-8c28-3f7b4cccb049",
+        "7fc6c2f1-f307-4be0-bb2e-ccd42597c2f3"
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "katanairon3d.png",
+      "path": "",
+      "folder": "",
+      "namespace": "",
+      "id": "0",
+      "group": "",
+      "scope": 0,
+      "width": 64,
+      "height": 64,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": false,
+      "uuid": "32ac825f-535e-4364-ad26-652e225d8f62",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAEK0lEQVR42u1av2vbQBR+Z0wgg5dkCIQWDMqSIVu9ZPHioUP/hy4FLxkCbQhaMmQJxQQydDF4ydK1S0Z78Fp3KGTIEkEgJZAhgZIhENxcB1vy3dNJT9LdSUrQByKcJF9079773q9jzw+fOChQawwYAMDR0REHAHBdN/F4aX0LPn/8wAAAwOks5veGbDwe83a7zfxbeIzn87/v+c9Q+r765hUDADg+PePB/8qAepKXbh/rsc/WlqfxE6w4APdepg/0N8IWalkWL95TLf7p5lxe/OrG7C8A/Bj9lN79dfWgtQCd3U8kgKhFJsa9B3B3GWjAW2cz9vWl9S3IE0rdFu1NtXhKINIifA2YcQD5QZL2CBwQZRq7Bz1+crhnlwO04Nv+32vl43fNhhYHaGmnSgCYbbPg2rtQa4AF+N7CiABMLD6ESZ/F7biKBPPkAYkEa286waUDUS3H4zGPe1dlAhIPOB0OrS6PmY/PL3tewCQotxdyu3QMweZXOUkwrZ8PkRoyodwDIV1QLG9boJkEoEOG7mAE7mAk5wApIZlBq8vFuZ5uzoN8QeAAeDEckDr0vveCMDqGA0oUB/ikteIAeMOQylJuMMQB3pCJEaSu348UgLEYwGfsjNlf3qh//ebMJTsI8uuZH3aNaIAuiVH1hzkHMKvpMLZLcay02RQaQHmJBFEhM54NUsmGeC/0HGkAXiC14NvHupQy43zfGgcYj/29YSF+3boAcAnMHYwWMbs3ZLgGiH/f/vId4H2Pw90lwKTPsEasLU+lXMA2B9SpgkQq4kuyw+a9hFkOSFTkxIsXKz6EF0hbIcI2XzgHhISDd5Ta4ZLFCXXtEhOhAdjGn383AeAfADSh1phzgtPhsOIATPpsf2cmmP0ddS1wEbdY4gDtyC/tDk/6kjlQNUCUCNmPA0xzgG6jo3xxAC5YpIwDdHfQuABc1031Ubi3B60uDzRg0mfYxqHV5bC6AX4cINb9a40Bw7+neofFc0BaTjDvJYrlgFCggzlANY6LA1D0iOcvHQeEkpuUGmC7+6stgO3tbRBtkOKImZ/3bTpqvIgDUE0vlEtgASvOA9itB+QOv/4XXwfMjwOodBU/xypNjal0Gs+vex4g/+5w2eOAuU1r21KUn9496PG15Wkwnl40Oe5HIg2RhOP3AaL8figOMa0Bpjs7/uGmBQagaHYmhs7iZwJwOqIPNtL6ijtUldYkFH7fMAcoylZlqtlBDucDOMT02LOYgFhTODncA4Fnovr7EoeIKS9+//j0jONcpNDeYNEaossBKlASjt0RCor3OZVtvujzAWXXsBol4Xa7jf28VJbCHIFtePegJ41xfx/PR30PpZGl0wDdc3zWI8kEEi3URq27wdfu51OzPi47U3457Rh7AcqvU2PrAqhQoUKFChUqVKhQoUKFChVeH/4DpLGN6o8Dsz4AAAAASUVORK5CYII="
+    },
+    {
+      "name": "tuba.png",
+      "path": "",
+      "folder": "",
+      "namespace": "",
+      "id": "1",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": false,
+      "uuid": "fef96395-ee49-4b28-ae0b-d7861453ad76",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAbklEQVR42mP89znlPwMWwMQ7h5GBgYEBlzwMsDAQADCDcMozUAgoNgCrF/492QNn/7mugBIGTDIupIUBi+YDtDCYg98LyLaTHAakasbwAqr/IE6FpQN0w2FeGwnpgFBeoX4YkBqVLJSkAQYGBgYAW+YqOB4QrTYAAAAASUVORK5CYII="
+    },
+    {
+      "name": "kasira.png",
+      "path": "",
+      "folder": "",
+      "namespace": "",
+      "id": "2",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": false,
+      "uuid": "1a3f0df4-7063-43a0-945b-706ebda22c3a",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAVUlEQVR42mNkME3/z/DuLgODkDIDw+mZjP8+p/xngAIm3jkYfAY0wMJweiaEdXcPAzmAkYGB4T8an76AZD+jAyZKXcCCYSIRttI2DEg1gIlhFAwDAACGuh269tHZMgAAAABJRU5ErkJggg=="
+    },
+    {
+      "name": "tuka.png",
+      "path": "",
+      "folder": "",
+      "namespace": "",
+      "id": "3",
+      "group": "",
+      "scope": 0,
+      "width": 32,
+      "height": 32,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": false,
+      "uuid": "15623e11-2c16-4202-bb9c-454e4884dc39",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA+0lEQVR42u2UTQqDMBCFX8RtKcR1V+MVvEGOUvBMQo/iDbyCWXWtULpvuigxGv+jWRTywRAmQ8Jk8mYYSChoZMlW/SxXaCXACaiKcXwn0eQup3m/lcNVx+wzmxOwL+AEJOmy31+rgkGWDFXBXBKIRy/aux5kfwVkaeyH6pnHCrye8MH2Clxvc3ewnv0f632e5QpJCjS18e14K51mwE8DNmtaqAojRr3PqS/KEzSwpAmbAzPAbQ6cLLYYnIZl1C9u6qmex+d97zQTXR7seAKeJ93xOUDCmJc2tCGhum9xbK19ZLkCCYUsV5OzfRjz8AVrf66rEQgEAoFAwBNf9iWhruWKnJcAAAAASUVORK5CYII="
+    },
+    {
+      "name": "kasira_gray.png",
+      "path": "",
+      "folder": "",
+      "namespace": "",
+      "id": "4",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": false,
+      "uuid": "682ab21f-0e1d-4157-bb4a-3d12d1220846",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAATklEQVR42mN8+PDh/zdv3jCIiIgwyMvLM549e/Y/AxQYGxtj8BnQAEt0dDQDJYAFXQDdFmy2UhWQ7Gd0wESpCwiGAc0ByX6mehiMgsEAAO3GHfOiPXqfAAAAAElFTkSuQmCC"
+    },
+    {
+      "name": "kodachiiron3d.png",
+      "path": "",
+      "folder": "",
+      "namespace": "",
+      "id": "5",
+      "group": "",
+      "scope": 0,
+      "width": 64,
+      "height": 64,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": false,
+      "uuid": "f6cca710-129d-490d-9583-a39a06c1d456",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAADCklEQVR4Xu2ZMXLCMBBF9xZ0NJlJR5kbuMjkImlzgrQUTA6RO+QCnIxEgLH8tLCzSBYE689owo9s7e6TjGUj6/V6F5oc5fXb7fb0WfN/GvnVarWLm7y87+SpO/wdju9bEi/+XERhwI/PzdkC6cOxRQGgYHrGfygAy+VSA1BXoSACoL8E5Ov7Z5R4fO5RZwEsFgseW1+cUS8AzjiBiAIgzHxoAUDXdafW92utP5/xs3ULAKHwvhFAdbEgr/cCoGYP4OZiQV7PgumFAMI9v29Df98O/cOeIIlH4NliAK9nwfSiAeg3P0P/AGDcl8QrLgbwehaszNDYhwJfN2d3ftXFgrzeDSBdAbcVC/J6NwBrBRiXgDJ+nhjA6wmAXgggXQFjAMaXYHExgNdzRkwAXAHpXaGuWJDXuwHcm1iQ17sB4Pmf4wnuCOxnvGwxgNczIRMAljzHEwNAcTGA17NgeiEArIDw4KWcU08syOuZPL0QAFbAwwHgJSEAwKc/jsfz+fjMeNliAl7PhFiAZAKYXEzA65kwgQgvASiMFb+AUc6fVizI6/89AO9LUb5CcwPATpDjW+PRZ4sJeD0TphcCwLOANV7xgikm4PVMmF4IwFgBkxdMMQGvZ8H0QgDGCqgOgAkn7+P5tGZ5Pu1h58fbIPuZjwCg0p8nDngVgGhGVR8dnwBAP/MRrqDSYsC4+P1vd5gh1XPG6ePjDTGfycVrLgaw/+1Om3F6zjh9fLwh5jO5SJx772QGNR/NOJc4PfcRBMR8CIT92eKACQDOoOZD8c9vasH0CQAAZT4EUFwMmEibcfrxW96LSgBAZj6lVTugBWDyGaeUgMH3TeLLIdwVTrfHo7iRUYCOvNXP8cQ+P08WAEtMWEnQKsAFoLgUAFlSxnMBqC4l4Swp44281V9dTIhLkJ5fYuyn59aaK4Dxrf7iYgAWkOspq0Crv7gYcHZqAAAgfh94VPDx/7T+qz3j00t6flkx4KXr9yE1+ZfMvasBaABmDoBfgrNTA9AANAANAP/X1NTU1NTU1DQH/QJ47IPMPK48EAAAAABJRU5ErkJggg=="
+    }
+  ]
+}
