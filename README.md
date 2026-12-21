@@ -66,7 +66,7 @@ assets/maw_alife_addon/models/custom/saya/
 | 性格 | 中立。攻撃されるまでプレイヤーを狙わない。敵対Mobは視認したら交戦 |
 | 武器 | 短刀・刀の一刀流／二刀流。属性・ダメージ区分・拵えを個体ごとに抽選 |
 
-放浪剣士の黒い旅装は、cheyko の [Feng’yi Lihua](https://www.planetminecraft.com/skin/feng-yi-lihua/) をもとにした配色です。
+放浪剣士は、ユーザー提供スキンの顔・髪・肌を保ち、衣装を黒い旅装へ変更しています。[作成元と再生成方法](docs/swordsman-skin.md)。
 
 ### 個体の戦闘スタイルを指定して召喚する
 

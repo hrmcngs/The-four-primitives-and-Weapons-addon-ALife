@@ -19,12 +19,13 @@ public final class SwordsmanAppearance {
     public static boolean hairUv(int x, int y, int rgb) {
         boolean top = x >= 8 && x < 16 && y < 8;
         boolean sidesAndBack = y >= 8 && y < 16 && (x < 8 || x >= 16 && x < 32);
-        boolean fringe = x >= 8 && x < 16 && y >= 8 && y <= 10;
+        boolean fringe = x >= 8 && x < 16 && y >= 8 && y <= 11;
         boolean sideLocks = y >= 11 && y < 16 && (x == 8 || x == 15);
         boolean corner = y == 11 && (x == 9 || x == 14);
+        boolean sweptLock = x == 11 && y >= 11 && y <= 12;
         // Recolor only the dark hair pixels inside the UV mask.
-        return (top || sidesAndBack || fringe || sideLocks || corner)
+        return (top || sidesAndBack || fringe || sideLocks || corner || sweptLock)
                 && (rgb >> 16 & 255) < 110 && (rgb >> 8 & 255) < 110 && (rgb & 255) < 110;
     }
-    public static boolean irisUv(int x, int y) { return (x == 10 || x == 13) && (y == 13 || y == 14); }
+    public static boolean irisUv(int x, int y) { return (x == 10 || x == 13) && y == 14; }
 }

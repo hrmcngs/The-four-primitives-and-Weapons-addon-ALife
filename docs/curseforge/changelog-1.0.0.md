@@ -2,6 +2,9 @@
 
 ## English
 
+- Added standard outer skin layers for raised hair, collars, cuffs, belts, hems, and boots, with stronger shading and a fairer complexion.
+- Replaced the previous swordsman texture with a 64×64 slim skin using a black travel outfit and the owner-supplied reference head and hands.
+
 - Added the Wandering Swordsman, with persistent randomized appearance and weapon loadouts.
 - Added elemental single- and dual-wield combat using the main mod's weapon systems.
 - Added embedded Lisp rules for combat, perception, movement, squad behavior, and terrain evaluation.
@@ -12,6 +15,9 @@
 Requires Minecraft 1.20.1, Forge, Java 17, and a compatible build of The four primitives and Weapons. Spawn using the Creative spawn egg or `/summon maw_alife_addon:wandering_swordsman ~ ~ ~`. Natural spawning and crafting recipes for the swordsman blades are not implemented. Odachi is excluded from randomized equipment.
 
 ## 日本語
+
+- 外側レイヤーで髪・襟・袖口・帯・裾・ブーツに厚みを追加。黒い服の陰影を強め、肌を明るく調整。
+- 放浪剣士のスキンを、提供された顔・髪・手と黒い旅装を組み合わせた64×64スリム用スキンに差し替え。
 
 - 放浪剣士を追加。外見や武器の個体差を保存します。
 - 本体の武器システムによる属性攻撃・一刀流・二刀流に対応。

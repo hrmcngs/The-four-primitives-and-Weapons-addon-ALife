@@ -29,17 +29,11 @@
 
 ## ギャラリー
 
-`build/curseforge/gallery/` に4Kの撮影画像を用意します。
+掲載用画像は `build/curseforge/gallery/01-wandering-swordsman.png`。新規スキンを適用したBlockbenchモデルのプレビューです。ゲーム内の画面ではありません。
 
-| ファイル | English caption | 日本語キャプション |
-|---|---|---|
-| 01-dual-wield.png | Dual-wield combat with elemental weapons | 属性武器を使う二刀流の戦闘 |
-| 02-terrain-combat.png | Fighting around obstacles and hazardous terrain | 障害物と危険地形のある場所での戦闘 |
-| 03-cliff-retreat.png | Disengaging near a cliff before attacking again | 崖際で離脱し、再び攻める放浪剣士 |
+以前の戦闘動画 https://www.youtube.com/watch?v=fk1_yb5086w と旧スクリーンショットには、差し替え前のスキンが映っています。紹介文から旧動画の埋め込みを外し、アップロード用galleryから旧画像を除外しました。元のローカル録画は残しています。戦闘動画を再掲載する場合は新スキンで撮り直してください。
 
-動画は `build/swordsman-recording/swordsman-demo.mp4`（3840×2160、54秒、無音）。60fpsの出力ですが描画不足時はフレームを複製しています。掲載動画は https://www.youtube.com/watch?v=fk1_yb5086w です。紹介文の英語部分に埋め込みと通常のリンクを追加済みです。
-
-プロジェクトアイコンは `icon.png`（正方形PNG）です。`build/curseforge/icon.png` をCurseForgeへ設定してください。同じ画像をMOD一覧用の `logo.png` にも使用しています。本体の刀と既存の小太刀モデルをBlockbenchで交差配置し、真横から撮影した1024×1024の透過PNGです。編集元は `blockbench/alife-crossed-blades.bbmodel` にあります。
+アイコンは `icon.png`（1024×1024の透過PNG）。刀と既存の小太刀をBlockbenchで交差配置して撮影した画像で、剣士のスキンは写っていません。編集元は `blockbench/alife-crossed-blades.bbmodel` です。
 
 ## 準備し直す
 

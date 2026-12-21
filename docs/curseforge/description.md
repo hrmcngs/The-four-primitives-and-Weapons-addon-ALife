@@ -6,12 +6,6 @@ Meet the Wandering Swordsman: a neutral fighter who uses elemental weapons and r
 
 This is an addon for [The four primitives and Weapons](https://www.curseforge.com/minecraft/mc-mods/the-four-primitives-and-weapons).
 
-### Gameplay Video
-
-<iframe width="560" height="315" src="https://www.youtube.com/embed/fk1_yb5086w" frameborder="0" allowfullscreen></iframe>
-
-[Watch on YouTube / YouTubeで見る](https://www.youtube.com/watch?v=fk1_yb5086w)
-
 ### Features
 
 - **Terrain-aware combat:** checks nearby ground, obstacles, ledges, and damaging blocks before choosing a movement route.
@@ -48,7 +42,7 @@ Odachi is excluded from random equipment. The swordsman weapons do not currently
 ### Credits and links
 
 - Main weapon systems: [The four primitives and Weapons](https://www.curseforge.com/minecraft/mc-mods/the-four-primitives-and-weapons).
-- Outfit palette based on cheyko's [Feng’yi Lihua](https://www.planetminecraft.com/skin/feng-yi-lihua/).
+- Black travel outfit drawn for this addon. The face, hair, and exposed hand pixels are retained from the reference skin supplied by the project owner.
 - AI design inspiration: [AlifePlus](https://github.com/damiansirbu-stalker/AlifePlus).
 - [Source code](https://github.com/hrmcngs/The-four-primitives-and-Weapons-addon-ALife) · [Report an issue](https://github.com/hrmcngs/The-four-primitives-and-Weapons-addon-ALife/issues)
 
@@ -95,6 +89,6 @@ Javaが周囲の情報を集め、Lispが行動を判断し、Javaが移動や�
 ### クレジット・リンク
 
 - 武器システム：[The four primitives and Weapons](https://www.curseforge.com/minecraft/mc-mods/the-four-primitives-and-weapons)
-- 旅装の配色参考：cheyko氏の [Feng’yi Lihua](https://www.planetminecraft.com/skin/feng-yi-lihua/)
+- 黒い旅装を描き起こし、顔・髪・露出した手はプロジェクト所有者の提供スキンから維持しています。
 - AI設計の参考：[AlifePlus](https://github.com/damiansirbu-stalker/AlifePlus)
 - [ソースコード](https://github.com/hrmcngs/The-four-primitives-and-Weapons-addon-ALife) / [不具合報告](https://github.com/hrmcngs/The-four-primitives-and-Weapons-addon-ALife/issues)
