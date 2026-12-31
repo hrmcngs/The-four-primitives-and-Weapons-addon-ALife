@@ -42,16 +42,47 @@ def maw_version       = '1.20.1-test'
 //   コピー先ファイル名は maw_artifact + maw_version で固定。
 //   他環境では gradle.properties に
 //     mawSourceProject=/path/to/The-four-primitives-and-Weapons
-//   で上書き可能。プロジェクトが見つからなければ静かにスキップ。
+//   で上書き可能（環境変数 MAW_DIR も可）。見つからなければ静かにスキップ。
+//
+//   runClient のときは、コピーの前に本体MODを今のソースからビルドする。
+//   変更がなければ短時間で終わる。-PskipMawBuild で省略し、手元のjarのまま起動する。
 // =====================================================================
 def mawSourceProject = project.findProperty('mawSourceProject')
+        ?: System.getenv('MAW_DIR')
         ?: "${System.getProperty('user.home')}/The-four-primitives-and-Weapons"
 def mawDestDir = file("libs/local/${maw_artifact}/${maw_version}")
 def mawDestFile = new File(mawDestDir, "${maw_artifact}-${maw_version}.jar")
 def mawSourceJarDir = file("${mawSourceProject}/build/libs")
-if (mawSourceJarDir.exists()) {
-    def latestJar = mawSourceJarDir.listFiles()
-            .findAll { it.name.endsWith('.jar')
+def mawWrapper = new File(mawSourceProject.toString(),
+        System.getProperty('os.name').startsWith('Windows') ? 'gradlew.bat' : 'gradlew')
+def runsClient = gradle.startParameter.taskNames.any { it.tokenize(':').last() == 'runClient' }
+if (runsClient && project.hasProperty('skipMawBuild')) {
+    println '[addon] 本体MODは更新せず、手元のjarを使います'
+} else if (runsClient && mawWrapper.exists()) {
+    // 依存関係の解決より先に差し替える必要があるので、タスクではなく設定フェーズで行う。
+    println "[addon] 本体MODをソースからビルドします: ${mawSourceProject}"
+    def mawBuildDir = file('build/maw')
+    def command = [mawWrapper.absolutePath, 'assemble', '--no-daemon', '--console=plain',
+                   '-I', file('gradle/build-maw-jar.init.gradle').absolutePath,
+                   "-Dmaw.jarDir=${mawBuildDir.absolutePath}".toString(),
+                   '-Dnet.minecraftforge.gradle.check.certs=false']
+    if (gradle.startParameter.offline) command << '--offline'
+    def result = exec {
+        workingDir mawSourceProject
+        commandLine command
+        ignoreExitValue = true
+    }
+    if (result.exitValue != 0) {
+        throw new GradleException('本体MODのビルドに失敗しました。上のエラーを直すか、'
+                + '-PskipMawBuild（または run_quick）で手元のjarのまま起動してください。')
+    }
+    mawDestDir.mkdirs()
+    mawDestFile.bytes = new File(mawBuildDir, 'maw.jar').bytes
+    println "[addon] 本体MOD jar を更新しました → ${mawDestFile.name}"
+} else if (mawSourceJarDir.exists()) {
+    // runClient のときにソースから作ったjarの方が新しければ、そちらを使い続ける。
+    def latestJar = (mawSourceJarDir.listFiles().toList() + file('build/maw/maw.jar'))
+            .findAll { it.isFile() && it.name.endsWith('.jar')
                        && !it.name.contains('-sources')
                        && !it.name.contains('-dev')
                        && !it.name.contains('-javadoc') }
@@ -98,10 +129,12 @@ minecraft {
             }
             workingDirectory project.file('run')
             commonProps.each { k, v -> property k, v }
+            args '-mixin.config=maw_alife_addon.mixins.json'
         }
         server {
             workingDirectory project.file('run')
             commonProps.each { k, v -> property k, v }
+            args '-mixin.config=maw_alife_addon.mixins.json'
         }
     }
 }
@@ -190,6 +223,11 @@ processResources {
     filesMatching('META-INF/mods.toml') {
         expand 'mc_version': mc_version
     }
+}
+
+// 製品版の Forge に mixin の設定を知らせる（開発環境では runs の args で渡す）
+tasks.named('jar') {
+    manifest { attributes 'MixinConfigs': 'maw_alife_addon.mixins.json' }
 }
 
 // リソースとクラスを同じディレクトリに出力（モジュール競合回避）

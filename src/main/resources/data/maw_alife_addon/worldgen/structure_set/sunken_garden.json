@@ -1,0 +1,12 @@
+{
+  "structures": [
+    { "structure": "maw_alife_addon:sunken_garden", "weight": 1 }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 1482096537,
+    "spacing": 12,
+    "separation": 10,
+    "exclusion_zone": { "other_set": "minecraft:villages", "chunk_count": 10 }
+  }
+}

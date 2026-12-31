@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "minecraft:block/mossy_cobblestone"
+    },
+    "lit=true": {
+      "model": "maw_alife_addon:block/night_moss_cobblestone_lit"
+    }
+  }
+}

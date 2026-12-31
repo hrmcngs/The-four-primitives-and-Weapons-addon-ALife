@@ -31,4 +31,4 @@ if not exist "%MAW_JAR%" (
 )
 
 echo ==^> addon runClient (jar は最新化しない) %GRADLE_OPTS_EXTRA%
-call gradlew.bat runClient %GRADLE_OPTS_EXTRA% %COMMON_FLAGS%
+call gradlew.bat runClient -PskipMawBuild %GRADLE_OPTS_EXTRA% %COMMON_FLAGS%

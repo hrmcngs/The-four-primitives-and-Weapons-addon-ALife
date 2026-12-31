@@ -55,6 +55,10 @@ assets/maw_alife_addon/models/custom/saya/
 └── rapier/                            レイピアの鞘モデル置き場
 ```
 
+## 追加される構造物: 沈んだ庭園 (sunken_garden)
+
+広い平原にごくまれに現れる、崩れた列柱に囲まれた段々の大穴です。詳細は[沈んだ庭園](docs/sunken-garden.md)を参照してください。
+
 ## 追加される Mob: 放浪剣士 (wandering_swordsman)
 
 本体MODの武器・属性システムと、アドオン独自の戦闘AIを使います。
@@ -221,8 +225,9 @@ addon のビルドには本体MOD「The four primitives and Weapons」の jar �
 | 本体MODは再ビルドせず addon を起動 (高速) | `./run_quick.sh` | `run_quick.bat` |
 
 - [run_client.sh](run_client.sh) / [run_client.bat](run_client.bat) は内部で:
-  1. `scripts/fetch-maw-jar.sh` で本体MOD jar を用意（ローカルソースをビルド／無ければ GitHub から clone してビルド）
+  1. ローカルに本体MODソースがあればそれを使い、無ければ origin にコミットされた本体MOD jar を取得
   2. addon の `./gradlew runClient` を実行
+- `./gradlew runClient` と `./maw run` は、本体MODソースがあれば起動前に毎回そこからビルドして取り込みます。本体側の `build/libs` は変更しません。省略するには `-PskipMawBuild` を付けます。
 - [run_quick.sh](run_quick.sh) / [run_quick.bat](run_quick.bat) は jar が無いときだけ用意し、あれば即 `./gradlew runClient`。速い。
 
 > 本体MOD のソース位置がデフォルトと違うとき:

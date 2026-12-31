@@ -31,4 +31,4 @@ if [ ! -f "$MAW_JAR" ]; then
 fi
 
 echo "==> addon runClient (jar は最新化しない)$GRADLE_OPTS_EXTRA"
-exec ./gradlew runClient $GRADLE_OPTS_EXTRA $COMMON_FLAGS
+exec ./gradlew runClient -PskipMawBuild $GRADLE_OPTS_EXTRA $COMMON_FLAGS
