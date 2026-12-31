@@ -121,6 +121,7 @@ public final class SunkenGardenSmoke {
         }
         check(colonnade > 200, "Colonnade stands around the pit: " + colonnade);
 
+        stairs(level, center, shape);
         trees(level, center, shape);
         nightMoss(level, center);
 
@@ -128,6 +129,34 @@ public final class SunkenGardenSmoke {
         spawns(level, center);
         carts(level, center, shape, start);
         return "PASS";
+    }
+
+    /** 東西南北の階段が上の段を掘り込んで1ブロックずつ上り、踊り場が両脇の段と同じ高さであること */
+    static void stairs(ServerLevel level, BlockPos center, SunkenGardenShape shape) {
+        for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            var across = side.getClockWise();
+            int previous = -SunkenGardenShape.DEPTH, steps = 0;
+            for (int along = SunkenGardenShape.PLAZA_RADIUS; along < SunkenGardenShape.RADIUS - 3; along++) {
+                int x = side.getStepX() * along, z = side.getStepZ() * along;
+                var column = shape.column(x, z);
+                String at = " at " + x + "," + z;
+                check(column.kind() == Kind.STAIR || column.kind() == Kind.PATH, "Walkway is " + column.kind() + at);
+                check(column.top() - previous == (column.kind() == Kind.STAIR ? 1 : 0), "Walkway rises evenly" + at);
+                previous = column.top();
+                if (column.kind() == Kind.STAIR) steps++;
+                for (int offset = -1; offset <= 1; offset++) {
+                    var state = level.getBlockState(center.offset(x + across.getStepX() * offset, column.top(), z + across.getStepZ() * offset));
+                    check(column.kind() == Kind.STAIR ? state.is(net.minecraft.tags.BlockTags.STAIRS) : !state.isAir(), "Walkway block " + state + at);
+                }
+                int inside = (along - SunkenGardenShape.PLAZA_RADIUS) % SunkenGardenShape.TERRACE_WIDTH;
+                int sunk = Math.max(0, SunkenGardenShape.TERRACE_STEP - 1 - inside);
+                for (int offset : new int[] { -4, 4 }) {
+                    var flank = shape.column(x + across.getStepX() * offset, z + across.getStepZ() * offset);
+                    if (flank.kind() == Kind.GRASS) check(flank.top() - column.top() == sunk, "Walkway is cut into the terrace" + at + ": " + column.top() + " / " + flank.top());
+                }
+            }
+            check(steps >= 20, "Stairs climb the terraces: " + steps);
+        }
     }
 
     /** 庭園の木が十分あり、枝葉がどの側も欠けていないこと。自然に生えた木は葉が PERSISTENT でないので対象外 */
