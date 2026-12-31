@@ -250,14 +250,7 @@ public final class SunkenGardenShape {
 
         int along = Math.max(Math.abs(dx), Math.abs(dz));
         boolean onAxis = Math.min(Math.abs(dx), Math.abs(dz)) <= STAIR_HALF_WIDTH;
-        if (onAxis && along > POOL_RADIUS + 1) {
-            int level = level(along);
-            int fromUpperTerrace = PLAZA_RADIUS + (terrace(along) + 1) * TERRACE_WIDTH - 1 - along;
-            if (terrace(along) < TERRACES - 1 && fromUpperTerrace < TERRACE_STEP) {
-                return new Column(Kind.STAIR, level + TERRACE_STEP - fromUpperTerrace);
-            }
-            return new Column(Kind.PATH, level);
-        }
+        if (onAxis && along > POOL_RADIUS + 1) return walkway(along);
 
         if (distance < POOL_RADIUS) return new Column(Kind.POOL, -DEPTH - MAX_POOL_DEPTH - 1);
         if (distance < POOL_RADIUS + POOL_RIM) {
@@ -268,11 +261,27 @@ public final class SunkenGardenShape {
             return new Column(Kind.MASONRY, -DEPTH);
         }
         int terrace = terrace(distance);
+        if (Math.min(Math.abs(dx), Math.abs(dz)) == STAIR_HALF_WIDTH + 1 && terrace >= 0 && terrace < TERRACES - 1) {
+            // 切れ込みの両脇は石で土留めする。ところどころ欠けている。
+            return new Column(Kind.MASONRY, level(distance) - (noise(dx, dz, 18) < 0.25 ? 1 : 0));
+        }
         boolean edge = terrace >= 0 && distance < PLAZA_RADIUS + terrace * TERRACE_WIDTH + 1;
         if (edge && noise((int) (angle * distance / 300), terrace, 11) < BROKEN_TERRACES) {
             return new Column(Kind.MASONRY, level(distance) - 1 - (noise(dx, dz, 12) < 0.4 ? 1 : 0));
         }
         return new Column(edge ? Kind.MASONRY : Kind.GRASS, level(distance));
+    }
+
+    /**
+     * 池から絶壁へまっすぐ延びる階段。下の段にはせり出さず、上の段を掘り込んで上る。
+     * 踊り場は両脇の段と同じ高さになる。
+     */
+    private static Column walkway(int along) {
+        int terrace = terrace(along);
+        int level = level(along);
+        if (terrace < 0) return new Column(Kind.PATH, level);
+        int step = level - TERRACE_STEP + 1 + along - PLAZA_RADIUS - terrace * TERRACE_WIDTH;
+        return step <= level ? new Column(Kind.STAIR, step) : new Column(Kind.PATH, level);
     }
 
     /** 坂道の下の空洞。bottom より上、top 以下が空く。空洞がなければ両方とも床の高さ */
