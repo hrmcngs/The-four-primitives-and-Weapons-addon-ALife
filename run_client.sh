@@ -32,16 +32,19 @@ for arg in "$@"; do
     esac
 done
 
+# --- 本体MODソースの場所 ------------------------------------------------
+# ソースがあれば、build.gradle が runClient の前にそこからビルドする。
+MAW_SOURCE=""
+for dir in "${MAW_DIR:-}" "$HOME/The-four-primitives-and-Weapons" "$(dirname "$ADDON_DIR")/The-four-primitives-and-Weapons"; do
+    if [ -n "$dir" ] && [ -x "$dir/gradlew" ]; then MAW_SOURCE="$dir"; break; fi
+done
+
 # --- 本体MOD jar を更新 --------------------------------------------------
-if [ -n "$OFFLINE" ]; then
+if [ -n "$MAW_SOURCE" ]; then
+    echo "==> ローカルの本体MODソースを使用: $MAW_SOURCE"
+    GRADLE_ARGS+=("-PmawSourceProject=$MAW_SOURCE")
+elif [ -n "$OFFLINE" ]; then
     echo "==> --offline: 外部更新をスキップ。手元の jar / Gradleキャッシュを使用します"
-elif [ -x "${MAW_DIR:-}/gradlew" ]; then
-    echo "==> ローカルの本体MODをビルド: $MAW_DIR"
-    MAW_DIR="$MAW_DIR" bash scripts/fetch-maw-jar.sh --force
-elif [ -x "$(dirname "$ADDON_DIR")/The-four-primitives-and-Weapons/gradlew" ]; then
-    local_maw="$(dirname "$ADDON_DIR")/The-four-primitives-and-Weapons"
-    echo "==> ローカルの本体MODをビルド: $local_maw"
-    MAW_DIR="$local_maw" bash scripts/fetch-maw-jar.sh --force
 elif ! git rev-parse --git-dir >/dev/null 2>&1; then
     echo "==> git 管理下でないため jar 更新をスキップ。手元の jar を使用します"
 else
@@ -62,7 +65,7 @@ else
     fi
 fi
 
-if [ ! -f "$MAW_JAR" ]; then
+if [ -z "$MAW_SOURCE" ] && [ ! -f "$MAW_JAR" ]; then
     echo "[error] 本体MOD jar がありません: $MAW_JAR" >&2
     echo "        オンライン環境で ./run_client.sh を実行して jar を取得してください。" >&2
     exit 1

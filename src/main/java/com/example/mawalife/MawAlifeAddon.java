@@ -1,8 +1,11 @@
 package com.example.mawalife;
 
 import com.example.mawalife.entity.ai.CombatPolicy;
+import com.example.mawalife.init.AddonBlocks;
 import com.example.mawalife.init.AddonEntities;
 import com.example.mawalife.init.AddonItems;
+import com.example.mawalife.init.AddonParticles;
+import com.example.mawalife.init.AddonStructures;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -34,6 +37,11 @@ public class MawAlifeAddon {
 
         // エンティティ登録（A-Life Mob）
         AddonEntities.REGISTRY.register(bus);
+
+        // 構造物登録
+        AddonBlocks.REGISTRY.register(bus);
+        AddonParticles.REGISTRY.register(bus);
+        AddonStructures.register(bus);
 
         LOGGER.info("[{}] Addon loaded!", MODID);
     }

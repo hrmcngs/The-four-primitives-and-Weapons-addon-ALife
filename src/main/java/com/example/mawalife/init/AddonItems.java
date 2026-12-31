@@ -8,6 +8,7 @@ import com.example.mawalife.item.SampleSwordItem;
 import com.example.mawalife.item.SampleKatanaItem;
 import com.example.mawalife.item.SampleRapierItem;
 import com.example.mawalife.item.SampleTyokutoItem;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -60,6 +61,12 @@ public static final RegistryObject<Item> ODACHI = REGISTRY.register("odachi",
         REGISTRY.register("wandering_swordsman_spawn_egg",
             () -> new ForgeSpawnEggItem(AddonEntities.WANDERING_SWORDSMAN, 0xB7C4CF, 0x3E4A52,
                 new Item.Properties()));
+
+    // 夜だけ苔が光る石材
+    public static final RegistryObject<Item> NIGHT_MOSS_STONE_BRICKS =
+        REGISTRY.register("night_moss_stone_bricks", () -> new BlockItem(AddonBlocks.NIGHT_MOSS_STONE_BRICKS.get(), new Item.Properties()));
+    public static final RegistryObject<Item> NIGHT_MOSS_COBBLESTONE =
+        REGISTRY.register("night_moss_cobblestone", () -> new BlockItem(AddonBlocks.NIGHT_MOSS_COBBLESTONE.get(), new Item.Properties()));
 
     // ここに新しいアイテムを追加してください
     // public static final RegistryObject<Item> MY_ITEM =

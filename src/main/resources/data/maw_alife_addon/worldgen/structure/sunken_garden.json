@@ -1,0 +1,7 @@
+{
+  "type": "maw_alife_addon:sunken_garden",
+  "biomes": "#maw_alife_addon:has_structure/sunken_garden",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

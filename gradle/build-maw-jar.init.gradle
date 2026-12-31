@@ -1,0 +1,10 @@
+// 本体MODをアドオンの runClient 用にビルドするときだけ読み込む（build.gradle から -I で渡す）。
+// 出力先をアドオンの build/maw に変え、本体側の build/libs にある配布用jarを上書きしない。
+rootProject { mod ->
+    mod.afterEvaluate {
+        mod.tasks.named('jar').configure {
+            destinationDirectory = new File(System.getProperty('maw.jarDir'))
+            archiveFileName = 'maw.jar'
+        }
+    }
+}

@@ -22,6 +22,10 @@ if (isTab(event, "minecraft:combat")) {
 }
 
 
+        if (isTab(event, "minecraft:building_blocks") || isTab(event, "minecraft:natural_blocks")) {
+            event.accept(AddonItems.NIGHT_MOSS_STONE_BRICKS.get());
+            event.accept(AddonItems.NIGHT_MOSS_COBBLESTONE.get());
+        }
         if (isTab(event, "minecraft:spawn_eggs")) event.accept(AddonItems.WANDERING_SWORDSMAN_SPAWN_EGG.get().getDefaultInstance());
 
         // ここに新しいクリエイティブタブ項目を追加してください
