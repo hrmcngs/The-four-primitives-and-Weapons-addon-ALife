@@ -40,6 +40,10 @@ jobs:
       - name: Build main mod jar (The four primitives and Weapons)
         run: bash scripts/fetch-maw-jar.sh --force
 
+      # リポジトリに入っている前のバージョンのJARを、成果物に混ぜない
+      - name: Remove committed jars
+        run: rm -f build/libs/*.jar
+
       - name: Build addon
         run: ./gradlew build --no-daemon -Dnet.minecraftforge.gradle.check.certs=false
 

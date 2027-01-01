@@ -276,6 +276,16 @@ bash build.sh --clean    # 前回の成果物を消してビルド
 
 生成先は `build/libs/` です。実行後にJARのパスを表示します。
 
+JARのバージョンは、CurseForgeで公開中のいちばん新しい番号の1つ上に自動で決まります（公開版が1.0.0なら1.0.1）。公開するまでは、何度ビルドしても同じ番号です。自分で決めたいときは次のように指定します。
+
+```bash
+./maw build -PmodVersion=2.0.0                      # バージョンを指定
+./maw build -PjarName=my-addon                      # JARのファイル名を指定（my-addon.jar）
+./maw build -PmodVersion=2.0.0-beta -PjarName=test  # 両方を指定
+```
+
+`build.sh` と `./gradlew build` でも同じ指定が使えます。通信できないときや `--offline` のときは、前に調べた番号を使います。一度も調べていなければ、[gradle.properties](gradle.properties) の `published_version` を使います。
+
 ### 直接 gradle を叩く場合
 
 | 目的 | macOS / Linux / WSL | Windows |

@@ -4,7 +4,8 @@ license="MIT"
 
 [[mods]]
 modId="maw_alife_addon"
-version="1.0.0"
+# build.gradle で決めたバージョンが入る
+version="${version}"
 displayName="MAW A-Life Addon"
 logoFile="logo.png"
 description='''

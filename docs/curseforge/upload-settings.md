@@ -1,6 +1,6 @@
 # CurseForge掲載設定
 
-紹介文は `description.md`（日本語・英語併記）、更新履歴は `changelog-1.0.0.md` を使用します。まだ公開・アップロードはしていません。
+紹介文は `description.md`（日本語・英語併記）、更新履歴は `changelog-1.0.0.md` を使用します。1.0.0を公開済みです（Project ID: 1886964）。次のファイルは、ビルドすると自動で1つ上の番号になります。
 
 | 欄 | 入力内容 |
 |---|---|
@@ -41,7 +41,7 @@
 bash build.sh --offline
 ```
 
-生成先は `build/libs/maw-alife-addon-1.0.0.jar`。今回の掲載用コピーと `SHA256SUMS.txt` は `build/curseforge/` にあります。再ビルド後はコピーとチェックサムも更新してください。
+生成先は `build/libs/maw-alife-addon-<バージョン>.jar`。今回の掲載用コピーと `SHA256SUMS.txt` は `build/curseforge/` にあります。再ビルド後はコピーとチェックサムも更新してください。
 
 ## 参考に確認した公式ページ
 

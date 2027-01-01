@@ -13,11 +13,81 @@ apply plugin: 'eclipse'
 // =====================================================================
 // アドオン情報 — ここを編集してください
 // =====================================================================
-version = '1.0.0'
+// version は下の「JARのバージョン」で決まる
 group   = 'com.example.mawalife'          // 自分のグループIDに変更
 archivesBaseName = 'maw-alife-addon'     // JARファイル名
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+// =====================================================================
+// JARのバージョン（JARの名前と mods.toml の両方に入る）
+//   何も指定しない        CurseForgeで公開中のいちばん新しい番号の、1つ上
+//   -PmodVersion=2.0.0    好きなバージョンにする
+//   -PjarName=my-addon    JARのファイル名を丸ごと好きな名前にする（.jar は省略可）
+//
+//   CurseForgeへ問い合わせるのは、JARを作るときだけ。--offline や通信できないときは、
+//   前に調べた番号（.gradle/curseforge-version.txt）、それもなければ
+//   gradle.properties の published_version を公開中の番号とみなす。
+// =====================================================================
+def versionParts = { String v -> v.tokenize('.').collect { it.toBigInteger() } }
+def newestVersion = { List<String> versions ->
+    versions.max { String a, String b ->
+        def x = versionParts(a), y = versionParts(b)
+        for (int i = 0; i < Math.max(x.size(), y.size()); i++) {
+            def order = (i < x.size() ? x[i] : 0G) <=> (i < y.size() ? y[i] : 0G)
+            if (order != 0) return order
+        }
+        return 0
+    }
+}
+def publishedVersionCache = file('.gradle/curseforge-version.txt')
+def publishedVersion = {
+    def buildsJar = gradle.startParameter.taskNames.any { it.tokenize(':').last() in ['build', 'assemble', 'jar', 'reobfJar'] }
+    if (buildsJar && !gradle.startParameter.offline) {
+        def id = project.property('curseforge_project_id')
+        // 1つ目が使えなければ、2つ目で調べる。
+        for (source in ["https://www.curseforge.com/api/v1/mods/${id}/files?pageIndex=0&pageSize=50", "https://api.cfwidget.com/${id}"]) {
+            try {
+                def connection = new URL(source.toString()).openConnection()
+                connection.connectTimeout = 5000
+                connection.readTimeout = 5000
+                def json = new groovy.json.JsonSlurper().parse(connection.inputStream, 'UTF-8')
+                def found = (json.data ?: json.files ?: []).collect { entry ->
+                    def match = (entry.fileName ?: entry.name ?: '') =~ /^${java.util.regex.Pattern.quote(archivesBaseName)}-(\d+(?:\.\d+)*)/
+                    match.find() ? match.group(1) : null
+                }.findAll()
+                if (found) {
+                    def newest = newestVersion(found)
+                    publishedVersionCache.parentFile.mkdirs()
+                    publishedVersionCache.text = newest
+                    return newest
+                }
+            } catch (Exception e) {
+                logger.info("[addon] ${source} で調べられませんでした: ${e}")
+            }
+        }
+        logger.warn('[addon] CurseForgeの公開版を調べられませんでした。前に調べた番号を使います。')
+    }
+    def known = [project.property('published_version').toString()]
+    if (publishedVersionCache.exists()) known << publishedVersionCache.text.trim()
+    return newestVersion(known.findAll { it ==~ /\d+(\.\d+)*/ })
+}
+def requestedVersion = project.findProperty('modVersion')?.toString()?.trim()
+if (requestedVersion) {
+    if (!(requestedVersion ==~ /[0-9A-Za-z][0-9A-Za-z._+-]*/)) {
+        throw new GradleException("-PmodVersion には英数字と . _ + - だけを使ってください: ${requestedVersion}")
+    }
+    version = requestedVersion
+} else {
+    def published = publishedVersion()
+    def parts = published.tokenize('.')
+    version = (parts.init() + [(parts.last().toBigInteger() + 1).toString()]).join('.')
+    println "[addon] バージョン ${version}（CurseForgeの公開版 ${published} の1つ上）"
+}
+def requestedJarName = project.findProperty('jarName')?.toString()?.trim()?.replaceFirst(/(?i)\.jar$/, '')
+if (requestedJarName && (requestedJarName =~ /[\/\\:*?"<>|]/ || requestedJarName.startsWith('.'))) {
+    throw new GradleException("-PjarName にはファイル名だけを指定してください: ${requestedJarName}")
+}
 
 // =====================================================================
 // バージョン定義
@@ -135,6 +205,8 @@ minecraft {
             workingDirectory project.file('run')
             commonProps.each { k, v -> property k, v }
             args '-mixin.config=maw_alife_addon.mixins.json'
+            // テスト (sh/test/) のサーバーは、Java のウィンドウを開いて今の画面から移動させない。
+            if (project.hasProperty('smokeTest')) property 'java.awt.headless', 'true'
         }
     }
 }
@@ -220,13 +292,16 @@ dependencies {
 
 processResources {
     inputs.property 'mc_version', mc_version
+    inputs.property 'version', project.version.toString()
     filesMatching('META-INF/mods.toml') {
-        expand 'mc_version': mc_version
+        expand 'mc_version': mc_version, 'version': project.version.toString()
     }
 }
 
 // 製品版の Forge に mixin の設定を知らせる（開発環境では runs の args で渡す）
 tasks.named('jar') {
+    if (requestedJarName) archiveFileName = "${requestedJarName}.jar"
+    doLast { println "[addon] JAR: build/libs/${archiveFileName.get()}" }
     manifest { attributes 'MixinConfigs': 'maw_alife_addon.mixins.json' }
 }
 
@@ -235,4 +310,29 @@ sourceSets.main.output.resourcesDir = sourceSets.main.java.classesDirectory
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+}
+
+// =====================================================================
+// 起動したゲームのウィンドウを、勝手に前へ出さない (Mac の runClient だけ)
+//   今見ている画面はそのままで、遊ぶときは Dock かウィンドウをクリックする。
+//   -PfocusWindow   これまでどおり前に出す
+//   -PhiddenWindow  ウィンドウを見せない（自動テスト用）
+// =====================================================================
+if (System.getProperty('os.name').startsWith('Mac') && !project.hasProperty('focusWindow')) {
+    def quietDir = file('build/quiet-window')
+    tasks.register('compileQuietWindow', JavaCompile) {
+        source = fileTree('gradle/quiet-window')
+        classpath = sourceSets.main.compileClasspath
+        destinationDirectory = new File(quietDir, 'classes')
+    }
+    tasks.register('quietWindowJar', Jar) {
+        from tasks.named('compileQuietWindow')
+        archiveFileName = 'quiet-window.jar'
+        destinationDirectory = quietDir
+        manifest { attributes 'Premain-Class': 'QuietWindow' }
+    }
+    tasks.matching { it.name == 'runClient' }.configureEach {
+        dependsOn 'quietWindowJar'
+        jvmArgs "-javaagent:${quietDir}/quiet-window.jar=${project.hasProperty('hiddenWindow') ? 'hidden' : 'background'}"
+    }
 }
