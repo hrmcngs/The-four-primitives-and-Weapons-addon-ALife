@@ -6,6 +6,7 @@ import com.example.mawalife.init.AddonEntities;
 import com.example.mawalife.init.AddonItems;
 import com.example.mawalife.init.AddonParticles;
 import com.example.mawalife.init.AddonStructures;
+import com.example.mawalife.network.AddonNetwork;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -42,6 +43,7 @@ public class MawAlifeAddon {
         AddonBlocks.REGISTRY.register(bus);
         AddonParticles.REGISTRY.register(bus);
         AddonStructures.register(bus);
+        AddonNetwork.register();
 
         LOGGER.info("[{}] Addon loaded!", MODID);
     }

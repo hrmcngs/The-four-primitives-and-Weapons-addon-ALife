@@ -1,6 +1,7 @@
 package com.example.mawalife.init;
 
 import com.example.mawalife.MawAlifeAddon;
+import com.example.mawalife.entity.BridgeBladeEntity;
 import com.example.mawalife.entity.WanderingSwordsmanEntity;
 
 import net.minecraft.world.entity.EntityType;
@@ -37,6 +38,18 @@ public class AddonEntities {
                 .setUpdateInterval(3)
                 .sized(0.6f, 1.8f)
                 .build("wandering_swordsman"));
+
+    /** 沈んだ庭園の折れた橋に浮かぶ、向こう岸へ渡るための剣 */
+    public static final RegistryObject<EntityType<BridgeBladeEntity>> BRIDGE_BLADE =
+        REGISTRY.register("bridge_blade",
+            () -> EntityType.Builder.<BridgeBladeEntity>of(BridgeBladeEntity::new, MobCategory.MISC)
+                .setShouldReceiveVelocityUpdates(false)
+                .setTrackingRange(10)
+                .setUpdateInterval(20)
+                .sized(0.14f, 2.45f)
+                .fireImmune()
+                .noSummon()
+                .build("bridge_blade"));
 
     @SubscribeEvent
     public static void registerAttributes(EntityAttributeCreationEvent event) {

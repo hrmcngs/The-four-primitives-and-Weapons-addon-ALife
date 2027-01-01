@@ -21,7 +21,7 @@ public class SunkenGardenStructure extends Structure {
     /** 立地を調べる半径。穴とその縁がすべて平原に収まることを求める */
     private static final int SURVEY_RADIUS = SunkenGardenShape.OUTER_RADIUS;
     /** 調べる間隔。粗い格子で大半を落とし、残りは細い川も見落とさない細かさで調べる */
-    private static final int[] SURVEY_STEPS = { 32, 8 };
+    private static final int[] SURVEY_STEPS = { 32, 16, 8 };
     private static final int MAX_HEIGHT_DIFFERENCE = 12;
     /** 最下部の床材から岩盤層までの余白 */
     private static final int BOTTOM_MARGIN = 8;
@@ -40,7 +40,7 @@ public class SunkenGardenStructure extends Structure {
         for (int step : SURVEY_STEPS) {
             for (int dx = -SURVEY_RADIUS; dx <= SURVEY_RADIUS; dx += step) {
                 for (int dz = -SURVEY_RADIUS; dz <= SURVEY_RADIUS; dz += step) {
-                    if (inSurvey(dx, dz) && !isPlains(context, centerX + dx, seaLevel, centerZ + dz)) return Optional.empty();
+                    if (inSurvey(dx, dz) && isNew(step, dx, dz) && !isPlains(context, centerX + dx, seaLevel, centerZ + dz)) return Optional.empty();
                 }
             }
         }
@@ -50,7 +50,7 @@ public class SunkenGardenStructure extends Structure {
         for (int step : SURVEY_STEPS) {
             for (int dx = -SURVEY_RADIUS; dx <= SURVEY_RADIUS; dx += step) {
                 for (int dz = -SURVEY_RADIUS; dz <= SURVEY_RADIUS; dz += step) {
-                    if (!inSurvey(dx, dz)) continue;
+                    if (!inSurvey(dx, dz) || !isNew(step, dx, dz)) continue;
                     // 水面も含む高さなので、海面より低ければ川・海・池とみなせる。
                     int y = surface(context, centerX + dx, centerZ + dz);
                     if (y < seaLevel) return Optional.empty();
@@ -85,6 +85,12 @@ public class SunkenGardenStructure extends Structure {
             }
         }
         return false;
+    }
+
+    /** もっと粗い格子で、もう調べた点ではないか */
+    private static boolean isNew(int step, int dx, int dz) {
+        int coarser = step * 2;
+        return step == SURVEY_STEPS[0] || Math.floorMod(dx + SURVEY_RADIUS, coarser) != 0 || Math.floorMod(dz + SURVEY_RADIUS, coarser) != 0;
     }
 
     private static boolean inSurvey(int dx, int dz) {
