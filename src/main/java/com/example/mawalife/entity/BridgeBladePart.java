@@ -25,6 +25,8 @@ public class BridgeBladePart extends PartEntity<BridgeBladeEntity> {
     };
 
     private final float[] shape;
+    /** 立っている人に重なっている。押し出すまでの間、ぶつからないようにする */
+    private boolean overlapped;
 
     private BridgeBladePart(BridgeBladeEntity blade, float[] shape) {
         super(blade);
@@ -52,14 +54,18 @@ public class BridgeBladePart extends PartEntity<BridgeBladeEntity> {
         setBoundingBox(new AABB(x - wide, y + shape[1], z - deep, x + wide, y + shape[2], z + deep));
     }
 
+    void setOverlapped(boolean overlapped) {
+        this.overlapped = overlapped;
+    }
+
     @Override
     public boolean isPickable() {
-        return getParent().isWhole();
+        return getParent().isSolid();
     }
 
     @Override
     public boolean canBeCollidedWith() {
-        return getParent().isWhole();
+        return getParent().isSolid() && !overlapped;
     }
 
     @Override

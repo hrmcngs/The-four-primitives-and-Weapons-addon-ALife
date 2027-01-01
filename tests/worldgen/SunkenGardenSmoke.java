@@ -152,7 +152,7 @@ public final class SunkenGardenSmoke {
                 if (other == blade) continue;
                 player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, other.position().add(0, 1.3, 0));
                 var to = blade.aim(player);
-                check(to != null && other.position().distanceTo(to) < 6, "Aim at the blade " + other.position() + " from " + blade.position() + ": " + to);
+                check(to != null && other.position().distanceTo(to) < 0.01, "Arrives inside the blade " + other.position() + " from " + blade.position() + ": " + to);
                 check(!Double.isNaN(stand(level, BlockPos.containing(to))), "Room to stand at " + to);
             }
             for (int degrees = 0; degrees < 360; degrees += 10) {

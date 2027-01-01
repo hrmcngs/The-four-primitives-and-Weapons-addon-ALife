@@ -52,35 +52,32 @@ public class BridgeBladeRenderer extends EntityRenderer<BridgeBladeEntity> {
     /** 流れる光の模様の細かさ */
     private static final float GLINT_SCALE = 3;
 
-    /** 砕ける直前に、剣が縮む長さの割合 */
-    private static final float GATHERED = 0.65F;
     /** 歪ませるとき、長い箱もなめらかに曲がるよう、この長さに刻む */
     private static final float SLICE = 0.06F;
+    /** 剣の中心から切先までの長さ */
+    private static final float TIP = 1.1F;
+    /** 切先が中心よりどれだけ遅れて吸い込まれるか。大きいほど、真ん中が先に細くくびれる */
+    private static final float LAG = 0.5F;
+    /** 吸い込まれきったときに残る長さの割合 */
+    private static final float CORE = 0.03F;
 
     /**
-     * 剣そのものの歪み。width と height は太さと長さ、twist は長さ1ブロックあたりのねじれ (ラジアン)、
-     * sway は左右へうねる幅、swell は太さの波打ち、phase はうねりの進み具合。
+     * 剣そのものの歪み。空間のひびに沿って折れ曲がりながら、中心に近い所から順に中央の一点へ吸い込まれる。
+     * pull は0で元の形、1で吸い込まれきった形。現れるときは逆にたどる。sideways は、ひびがずれる横の向き。
      */
-    private record Form(float width, float height, float twist, float sway, float swell, float phase) {
-        static final Form WHOLE = new Form(1, 1, 0, 0, 0, 0);
-
-        /** 細い筋が大きくうねりながら伸び、ほどけて剣の形に落ち着く */
-        static Form appearing(float appearance, float clock) {
-            if (appearance >= 1) return WHOLE;
-            float left = 1 - appearance;
-            return new Form(1 - left * left, 1 - left * left * left, left * left * -5, left * 0.3F, left * 0.8F, clock * 0.9F);
-        }
-
-        /** 砕ける直前へ向けて、ねじれ、うねり、膨らみながら縮む。amount は0で元の形 */
-        static Form gathering(float amount, float clock) {
-            return new Form(1 + amount * 0.3F, 1 - (1 - GATHERED) * amount, amount * 4, amount * 0.28F, amount * 0.9F, clock * 0.9F);
-        }
+    private record Form(float pull, Vector3f sideways, int seed) {
+        static final Form WHOLE = new Form(0, new Vector3f(), 0);
 
         Vector3f bend(float x, float y, float z) {
-            float angle = twist * y, sin = Mth.sin(angle), cos = Mth.cos(angle);
-            float thick = width * (1 + swell * Mth.sin(y * 7 + phase));
-            return new Vector3f((x * cos - z * sin) * thick + sway * Mth.sin(y * 3.2F + phase), y * height,
-                    (x * sin + z * cos) * thick + sway * Mth.cos(y * 2.6F + phase) * 0.7F);
+            float distance = Mth.sqrt(x * x + y * y + z * z) / TIP;
+            float pulled = Mth.clamp(pull * (1 + LAG) - distance * LAG, 0, 1);
+            pulled *= pulled * (3 - 2 * pulled);
+            float length = Mth.lerp(pulled, 1, CORE);
+            // 長さほどには細くせず、消える直前まで歪んだ形が見えるようにする。
+            float width = Mth.sqrt(Mth.sqrt(length));
+            // 剣は逆さに描くので、高さは裏返っている。
+            float aside = BridgeBladeRift.line(seed, -y * length) * Math.min(1, pull * 3);
+            return new Vector3f(x * width, y * length, z * width).fma(aside, sideways);
         }
     }
 
@@ -113,21 +110,25 @@ public class BridgeBladeRenderer extends EntityRenderer<BridgeBladeEntity> {
     public void render(BridgeBladeEntity blade, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffer, int light) {
         if (!blade.isShattered()) drawMarker(blade, partialTick, pose, buffer);
         float age = blade.shardAge(partialTick);
+        // 砕け始めたら、回転と浮き沈みを止める。
+        float clock = blade.clock(partialTick) - Math.max(0, age), hover = BridgeBladeEntity.hover(clock);
+        float crack = blade.crack(partialTick);
+        if (crack > 0) BridgeBladeRift.add(blade, crack, hover, pose.last());
         float appearance = blade.isShattered() ? 0 : blade.appearance(partialTick);
         if (age < 0 && appearance <= 0) return;
         if (sword == null) bake();
 
-        // 砕け始めたら、回転と浮き沈みを止める。
-        float clock = blade.clock(partialTick) - Math.max(0, age);
         pose.pushPose();
-        pose.translate(0, BridgeBladeEntity.hover(clock), 0);
+        pose.translate(0, hover, 0);
+        Vector3f sideways = BridgeBladeRift.sideways(pose.last().pose().transformDirection(new Vector3f(0, 1, 0)), pose.last().pose().transformPosition(new Vector3f()));
         pose.mulPose(Axis.YP.rotationDegrees(BridgeBladeEntity.spin(clock)));
         // 切先を下に向けて浮かべる。
         pose.mulPose(Axis.XP.rotationDegrees(180));
-        float gather = age / BridgeBladeEntity.GATHER_TIME, time = blade.tickCount + partialTick;
+        float gather = age / BridgeBladeEntity.GATHER_TIME;
         if (gather < 1) {
-            Form form = age >= 0 ? Form.gathering(gather * gather, time) : Form.appearing(appearance, time);
-            float alpha = age >= 0 ? ALPHA : Math.min(1, appearance * 1.5F) * ALPHA;
+            float pull = age >= 0 ? gather : 1 - appearance;
+            Form form = pull <= 0 ? Form.WHOLE : new Form(pull, pose.last().normal().transpose(new Matrix3f()).transform(sideways), blade.getId());
+            float alpha = age >= 0 ? ALPHA : Math.min(1, appearance * 6) * ALPHA;
             List<float[][]> faces = form == Form.WHOLE ? sword : sliced;
             pose.pushPose();
             // 先に奥行きだけを描き、箱のつなぎ目や裏側の面が透けて重ならないようにする。
@@ -169,9 +170,9 @@ public class BridgeBladeRenderer extends EntityRenderer<BridgeBladeEntity> {
         }
     }
 
-    /** 砕ける瞬間の歪みで、剣の中心からの位置 (x, y, z) がどこへ動くか。描くときは剣を逆さにするので、y と z は裏返す */
-    static Vec3 gathered(float x, float y, float z, float time) {
-        Vector3f at = Form.gathering(1, time).bend(x, -y, -z);
+    /** 吸い込まれきった瞬間に、剣の中心からの位置 (x, y, z) がどこへ動くか。描くときは剣を逆さにするので、y と z は裏返す */
+    static Vec3 gathered(float x, float y, float z) {
+        Vector3f at = new Form(1, Form.WHOLE.sideways, 0).bend(x, -y, -z);
         return new Vec3(at.x, -at.y, -at.z);
     }
 
