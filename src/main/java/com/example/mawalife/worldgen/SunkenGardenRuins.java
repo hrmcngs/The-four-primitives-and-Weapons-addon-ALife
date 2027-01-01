@@ -1,5 +1,7 @@
 package com.example.mawalife.worldgen;
 
+import com.example.mawalife.entity.BridgeBladeEntity;
+import com.example.mawalife.init.AddonEntities;
 import com.example.mawalife.worldgen.SunkenGardenShape.Kind;
 
 import net.minecraft.core.BlockPos;
@@ -11,6 +13,7 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 
 /**
  * 沈んだ庭園の地上部分。崩れたアーチ列柱、外壁の上面、穴へ突き出す壊れた橋、周囲の遺跡と瓦礫。
@@ -30,7 +33,9 @@ final class SunkenGardenRuins {
     private static final int MIN_PILLAR_HEIGHT = 6;
     private static final int MAX_PILLAR_HEIGHT = 24;
 
-    private static final int[] BRIDGE_LENGTHS = { 22, 15, 19 };
+    /** 橋の折れた先から、剣までと、移動してきた人が立つ所までの距離 */
+    private static final int BRIDGE_BLADE = 6;
+    private static final int BRIDGE_LANDING = 10;
     private static final int BRIDGE_ABUTMENT = 4;
 
     private static final int GATES = 6;
@@ -68,7 +73,7 @@ final class SunkenGardenRuins {
                 if (kind == Kind.GRASS || kind == Kind.MASONRY) placeFallenStones(x, z, dx, dz, distance);
             }
         }
-        for (int i = 0; i < SunkenGardenShape.BRIDGE_ANGLES.length; i++) placeBridge(i, minX, maxX, minZ, maxZ);
+        for (int i = 0; i < shape.bridges().size(); i++) placeBridge(i, minX, maxX, minZ, maxZ);
         for (int i = 0; i < FALLEN_COLUMNS; i++) placeFallenColumn(i, minX, maxX, minZ, maxZ);
         for (int i = 0; i < GATES; i++) placeGate(i, minX, maxX, minZ, maxZ);
     }
@@ -214,9 +219,9 @@ final class SunkenGardenRuins {
     // ---- 橋 ----
 
     /** 橋とその付け根が壁の上端を作り替える範囲か */
-    static boolean isNearBridge(int dx, int dz) {
-        for (double angle : SunkenGardenShape.BRIDGE_ANGLES) {
-            double radians = Math.toRadians(angle);
+    static boolean isNearBridge(SunkenGardenShape shape, int dx, int dz) {
+        for (SunkenGardenShape.Bridge bridge : shape.bridges()) {
+            double radians = Math.toRadians(bridge.angle());
             double along = dx * Math.cos(radians) + dz * Math.sin(radians);
             double across = Math.abs(dz * Math.cos(radians) - dx * Math.sin(radians));
             if (along > 0 && across <= 4) return true;
@@ -226,10 +231,10 @@ final class SunkenGardenRuins {
 
     /** 縁から穴の中へ突き出し、途中で折れた橋 */
     private void placeBridge(int index, int minX, int maxX, int minZ, int maxZ) {
-        double radians = Math.toRadians(SunkenGardenShape.BRIDGE_ANGLES[index]);
+        double radians = Math.toRadians(shape.bridges().get(index).angle());
         double cos = Math.cos(radians);
         double sin = Math.sin(radians);
-        int length = BRIDGE_LENGTHS[index];
+        int length = shape.bridges().get(index).length();
         int inner = SunkenGardenShape.RADIUS - length;
         int outer = SunkenGardenShape.RADIUS + BRIDGE_ABUTMENT;
         Integer deck = null;
@@ -240,10 +245,7 @@ final class SunkenGardenRuins {
                 double along = dx * cos + dz * sin;
                 double across = Math.abs(dz * cos - dx * sin);
                 if (across > 2.5 || along > outer || along < inner + piece.hash(x, 28, z) * 4) continue;
-                if (deck == null) {
-                    deck = naturalGround(center.getX() + (int) Math.round(cos * (SunkenGardenShape.RADIUS + 2)),
-                            center.getZ() + (int) Math.round(sin * (SunkenGardenShape.RADIUS + 2)));
-                }
+                if (deck == null) deck = bridgeDeck(index);
                 // 根元ほど厚い持ち送りで支える。
                 double reach = Mth.clamp((along - inner) / length, 0, 1);
                 int thickness = 1 + (int) Math.round(reach * reach * 6);
@@ -256,6 +258,44 @@ final class SunkenGardenRuins {
                 if (across > 1.5 && piece.hash(x, 29, z) < 0.65) piece.fill(level, x, z, deck + 1, deck + 1);
             }
         }
+        placeBridgeBlade(index, minX, maxX, minZ, maxZ);
+    }
+
+    /** 橋の床の高さ。付け根の地面に合わせる */
+    private int bridgeDeck(int index) {
+        double radians = Math.toRadians(shape.bridges().get(index).angle());
+        return naturalGround(center.getX() + (int) Math.round(Math.cos(radians) * (SunkenGardenShape.RADIUS + 2)),
+                center.getZ() + (int) Math.round(Math.sin(radians) * (SunkenGardenShape.RADIUS + 2)));
+    }
+
+    /** 橋の折れた先から fromTip だけ戻った所で、橋の上に立つマス。y は使わない */
+    private BlockPos onBridge(int index, int fromTip) {
+        double radians = Math.toRadians(shape.bridges().get(index).angle());
+        double along = SunkenGardenShape.RADIUS - shape.bridges().get(index).length() + fromTip;
+        return new BlockPos(center.getX() + (int) Math.round(Math.cos(radians) * along), 0,
+                center.getZ() + (int) Math.round(Math.sin(radians) * along));
+    }
+
+    /** 折れた先に、向こう岸へ渡るための剣を浮かべる */
+    private void placeBridgeBlade(int index, int minX, int maxX, int minZ, int maxZ) {
+        BlockPos at = onBridge(index, BRIDGE_BLADE);
+        if (at.getX() < minX || at.getX() > maxX || at.getZ() < minZ || at.getZ() > maxZ) return;
+        at = at.atY(center.getY() + bridgeDeck(index) + 1);
+        if (!level.getEntitiesOfClass(BridgeBladeEntity.class, new AABB(at).inflate(3)).isEmpty()) return;
+        BridgeBladeEntity blade = AddonEntities.BRIDGE_BLADE.get().create(level.getLevel());
+        if (blade == null) return;
+        int others = shape.bridges().size() - 1;
+        BlockPos[] blades = new BlockPos[others];
+        BlockPos[] landings = new BlockPos[others];
+        for (int i = 0; i < others; i++) {
+            int other = (index + 1 + i) % (others + 1);
+            int y = center.getY() + bridgeDeck(other) + 1;
+            blades[i] = onBridge(other, BRIDGE_BLADE).atY(y);
+            landings[i] = onBridge(other, BRIDGE_LANDING).atY(y);
+        }
+        blade.setTargets(center, blades, landings);
+        blade.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        level.addFreshEntity(blade);
     }
 
     // ---- 周囲 ----
@@ -316,7 +356,6 @@ final class SunkenGardenRuins {
 
     /** 書き込み範囲の外でも参照できる、洞窟に削られる前の地面 */
     private int naturalGround(int x, int z) {
-        return generator.getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level,
-                level.getLevel().getChunkSource().randomState()) - center.getY();
+        return piece.naturalFloor(level, generator, x, z);
     }
 }

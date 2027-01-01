@@ -33,6 +33,9 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.phys.AABB;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 /**
  * 沈んだ庭園のブロック配置。
  *
@@ -54,6 +57,12 @@ public class SunkenGardenPiece extends StructurePiece {
 
     private final BlockPos center;
     private final SunkenGardenShape shape;
+    /**
+     * 計算済みの、洞窟に削られる前の地面の高さ。1列の計算が重く、同じ柱や橋の高さを何度も使うので覚えておく。
+     * 隣り合うチャンクが別のスレッドで同時に生成されることもある。
+     */
+    private final Map<Long, Integer> surfaces = new ConcurrentHashMap<>();
+    private final Map<Long, Integer> floors = new ConcurrentHashMap<>();
 
     public SunkenGardenPiece(BlockPos center) {
         super(AddonStructures.SUNKEN_GARDEN_PIECE.get(), 0, new BoundingBox(
@@ -329,8 +338,17 @@ public class SunkenGardenPiece extends StructurePiece {
     /** 洞窟に削られる前の地表の高さ。草地が残っている列は計算を省く */
     int naturalSurface(WorldGenLevel level, ChunkGenerator generator, int x, int z, int terrain) {
         if (level.getBlockState(new BlockPos(x, center.getY() + terrain, z)).is(Blocks.GRASS_BLOCK)) return terrain;
-        return generator.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level,
-                level.getLevel().getChunkSource().randomState()) - center.getY();
+        return natural(surfaces, Heightmap.Types.WORLD_SURFACE_WG, level, generator, x, z);
+    }
+
+    /** 洞窟に削られる前の地面の高さ。水中なら水底 */
+    int naturalFloor(WorldGenLevel level, ChunkGenerator generator, int x, int z) {
+        return natural(floors, Heightmap.Types.OCEAN_FLOOR_WG, level, generator, x, z);
+    }
+
+    private int natural(Map<Long, Integer> known, Heightmap.Types type, WorldGenLevel level, ChunkGenerator generator, int x, int z) {
+        return known.computeIfAbsent(ChunkPos.asLong(x, z), key -> generator.getFirstOccupiedHeight(x, z, type, level,
+                level.getLevel().getChunkSource().randomState()) - center.getY());
     }
 
     private void placePlant(WorldGenLevel level, int x, int y, int z) {
@@ -358,7 +376,7 @@ public class SunkenGardenPiece extends StructurePiece {
                 break;
             }
         }
-        if (SunkenGardenRuins.isNearBridge(dx, dz)) return;
+        if (SunkenGardenRuins.isNearBridge(shape, dx, dz)) return;
         for (Direction side : Direction.Plane.HORIZONTAL) {
             Kind neighbor = shape.column(dx + side.getStepX(), dz + side.getStepZ()).kind();
             if (neighbor != Kind.WALL) continue;

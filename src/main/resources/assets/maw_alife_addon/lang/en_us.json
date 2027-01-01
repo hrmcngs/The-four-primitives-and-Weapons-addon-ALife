@@ -7,6 +7,8 @@
   "item.maw_alife_addon.sample_rapier": "Sample Rapier",
   "item.maw_alife_addon.sample_tyokuto": "Sample Straight Sword",
   "item.maw_alife_addon.gray_katana": "gray_katana",
+  "entity.maw_alife_addon.bridge_blade": "Bridge Blade",
+  "message.maw_alife_addon.bridge_blade.aim": "Hold use, aim at the far shore or another blade, then release",
   "entity.maw_alife_addon.wandering_swordsman": "Wandering Swordsman",
   "item.maw_alife_addon.wandering_swordsman_spawn_egg": "Wandering Swordsman Spawn Egg",
   "item.maw_alife_addon.tanto": "Tanto",

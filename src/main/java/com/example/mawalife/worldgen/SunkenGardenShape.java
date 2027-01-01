@@ -69,8 +69,12 @@ public final class SunkenGardenShape {
     private static final int MIN_RAMP_CLEARANCE = 3;
     /** 坂道どうしの間に必ず空ける角度 */
     private static final double RAMP_GAP = 8;
-    /** 壊れた橋の向き */
-    static final double[] BRIDGE_ANGLES = { 125, 200, 305 };
+    /** 壊れた橋の本数 */
+    public static final int MIN_BRIDGES = 2, MAX_BRIDGES = 5;
+    /** 壊れた橋の、縁から折れた先までの長さ */
+    private static final int MIN_BRIDGE_LENGTH = 15, MAX_BRIDGE_LENGTH = 22;
+    /** 橋を等間隔からずらす幅。間隔に対する割合で、隣の橋とは必ず間が空く */
+    private static final double BRIDGE_SPREAD = 0.2;
     private static final double BRIDGE_CLEARANCE = 7;
     /** 橋の下をくぐるとき、坂道がこれより低ければ頭がぶつからない */
     private static final int BELOW_BRIDGE = -12;
@@ -115,10 +119,10 @@ public final class SunkenGardenShape {
             return false;
         }
 
-        boolean hitsBridge() {
-            for (double bridge : BRIDGE_ANGLES) {
+        boolean hitsBridge(List<Bridge> bridges) {
+            for (Bridge bridge : bridges) {
                 for (double offset = -BRIDGE_CLEARANCE; offset <= BRIDGE_CLEARANCE; offset++) {
-                    double along = along(bridge + offset);
+                    double along = along(bridge.angle() + offset);
                     if (along <= length() && height(along) > BELOW_BRIDGE) return true;
                 }
             }
@@ -126,12 +130,16 @@ public final class SunkenGardenShape {
         }
     }
 
+    /** 縁から angle の向きに、中央へ length だけ突き出して折れた橋 */
+    public record Bridge(double angle, int length) {}
+
     /** 池の縁が崩れた所。angle を中心に、左右へ halfWidth 度ずつ広がる */
     private record PoolBreak(double angle, double halfWidth) {}
 
     /** 絶壁の上端が崩れ落ちた所。angle を中心に、左右へ halfWidth 度ずつ広がる */
     private record Breach(double angle, double halfWidth, double depth) {}
 
+    private final List<Bridge> bridges = new ArrayList<>();
     private final List<Breach> breaches = new ArrayList<>();
 
     private final long seed;
@@ -140,16 +148,22 @@ public final class SunkenGardenShape {
     /** 先頭は地上から2階へ、残りは2階から底へ降りる坂道 */
     private final List<Ramp> ramps = new ArrayList<>();
 
-    /** 坂道の位置と向きは穴の中心座標から決まり、同じ穴なら何度作っても同じになる */
+    /** 橋と坂道の位置と向きは穴の中心座標から決まり、同じ穴なら何度作っても同じになる */
     public SunkenGardenShape(int centerX, int centerZ) {
         seed = centerX * 341873128712L + centerZ * 132897987541L;
         SplittableRandom random = new SplittableRandom(seed);
+        int count = MIN_BRIDGES + random.nextInt(MAX_BRIDGES - MIN_BRIDGES + 1);
+        double first = random.nextDouble() * 360;
+        for (int i = 0; i < count; i++) {
+            double angle = first + (i + (random.nextDouble() * 2 - 1) * BRIDGE_SPREAD) * 360 / count;
+            bridges.add(new Bridge((angle + 360) % 360, MIN_BRIDGE_LENGTH + random.nextInt(MAX_BRIDGE_LENGTH - MIN_BRIDGE_LENGTH + 1)));
+        }
         while (ramps.size() <= LOWER_RAMPS) {
             boolean upper = ramps.isEmpty();
             Ramp ramp = new Ramp(random.nextDouble() * 360, random.nextBoolean() ? 1 : -1,
                     tierFloor(upper ? 1 : 0), upper ? 0 : tierFloor(1),
                     upper ? GALLERY_LANDING : 0, upper ? EXIT_LANDING : GALLERY_LANDING);
-            if (!ramp.hitsBridge() && ramps.stream().noneMatch(ramp::overlaps)) ramps.add(ramp);
+            if (!ramp.hitsBridge(bridges) && ramps.stream().noneMatch(ramp::overlaps)) ramps.add(ramp);
         }
         // 橋の付け根と、地上へ出る坂道のある所は崩さない。
         for (int attempt = 0; attempt < 200 && breaches.size() < BREACHES; attempt++) {
@@ -166,8 +180,8 @@ public final class SunkenGardenShape {
     }
 
     private boolean isBreachAllowed(Breach breach) {
-        for (double bridge : BRIDGE_ANGLES) {
-            if (apart(bridge, breach.angle()) < breach.halfWidth() + BRIDGE_CLEARANCE) return false;
+        for (Bridge bridge : bridges) {
+            if (apart(bridge.angle(), breach.angle()) < breach.halfWidth() + BRIDGE_CLEARANCE) return false;
         }
         for (Breach other : breaches) {
             if (apart(other.angle(), breach.angle()) < breach.halfWidth() + other.halfWidth() + 6) return false;
@@ -177,6 +191,10 @@ public final class SunkenGardenShape {
             if (exit.along(breach.angle() + offset) <= exit.length()) return false;
         }
         return true;
+    }
+
+    public List<Bridge> bridges() {
+        return bridges;
     }
 
     private static double apart(double angle, double other) {

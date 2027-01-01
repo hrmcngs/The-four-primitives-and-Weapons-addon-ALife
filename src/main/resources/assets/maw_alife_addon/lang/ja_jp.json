@@ -7,6 +7,8 @@
   "item.maw_alife_addon.sample_rapier": "サンプル細剣",
   "item.maw_alife_addon.sample_tyokuto": "サンプル直刀",
   "item.maw_alife_addon.gray_katana": "gray_katana",
+  "entity.maw_alife_addon.bridge_blade": "橋渡しの剣",
+  "message.maw_alife_addon.bridge_blade.aim": "右クリックしたまま向こう岸か別の剣に狙いを合わせ、離すと移動する",
   "entity.maw_alife_addon.wandering_swordsman": "放浪剣士",
   "item.maw_alife_addon.wandering_swordsman_spawn_egg": "放浪剣士のスポーンエッグ",
   "item.maw_alife_addon.tanto": "短刀",

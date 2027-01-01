@@ -25,7 +25,13 @@ public final class AddonEntityRenderers {
     }
 
     @SubscribeEvent
+    public static void registerModels(net.minecraftforge.client.event.ModelEvent.RegisterAdditional event) {
+        event.register(BridgeBladeRenderer.MODEL);
+    }
+
+    @SubscribeEvent
     public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(AddonEntities.WANDERING_SWORDSMAN.get(), WanderingSwordsmanRenderer::new);
+        event.registerEntityRenderer(AddonEntities.BRIDGE_BLADE.get(), BridgeBladeRenderer::new);
     }
 }

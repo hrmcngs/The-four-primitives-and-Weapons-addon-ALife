@@ -122,6 +122,7 @@ public final class SunkenGardenSmoke {
         check(colonnade > 200, "Colonnade stands around the pit: " + colonnade);
 
         stairs(level, center, shape);
+        blades(level, center, start, shape.bridges().size());
         trees(level, center, shape);
         nightMoss(level, center);
 
@@ -129,6 +130,56 @@ public final class SunkenGardenSmoke {
         spawns(level, center);
         carts(level, center, shape, start);
         return "PASS";
+    }
+
+    /** 2〜5本の橋それぞれに剣が1つあり、別の剣と向こう岸を狙えて、着く所に立てること */
+    static void blades(ServerLevel level, BlockPos center, StructureStart start, int bridges) {
+        System.out.println("GARDEN BRIDGES " + bridges);
+        check(bridges >= 2 && bridges <= 5, "Number of bridges: " + bridges);
+        var type = com.example.mawalife.entity.BridgeBladeEntity.class;
+        var area = new net.minecraft.world.phys.AABB(center).inflate(R, 30, R);
+        var blades = level.getEntitiesOfClass(type, area);
+        check(blades.size() == bridges, "A blade floats on each bridge: " + blades.size());
+        var player = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(level);
+        int shores = 0;
+        for (var blade : blades) {
+            check(!Double.isNaN(stand(level, blade.blockPosition())), "Blade stands on the bridge " + blade.position());
+            var saved = new net.minecraft.nbt.CompoundTag();
+            check(blade.save(saved) && saved.getLongArray("Landings").length == bridges - 1, "Blade is saved with its targets");
+            var out = new net.minecraft.world.phys.Vec3(blade.getX() - center.getX(), 0, blade.getZ() - center.getZ()).normalize();
+            player.setPos(blade.position().add(out.scale(2.5)));
+            for (var other : blades) {
+                if (other == blade) continue;
+                player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, other.position().add(0, 1.3, 0));
+                var to = blade.aim(player);
+                check(to != null && other.position().distanceTo(to) < 6, "Aim at the blade " + other.position() + " from " + blade.position() + ": " + to);
+                check(!Double.isNaN(stand(level, BlockPos.containing(to))), "Room to stand at " + to);
+            }
+            for (int degrees = 0; degrees < 360; degrees += 10) {
+                player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(
+                        center.getX() + Math.cos(Math.toRadians(degrees)) * 57, center.getY() - 1, center.getZ() + Math.sin(Math.toRadians(degrees)) * 57));
+                var to = blade.aim(player);
+                if (to == null) continue;
+                check(Math.hypot(to.x - player.getX(), to.z - player.getZ()) > 20, "Shore is across the pit: " + to);
+                shores++;
+                check(!Double.isNaN(stand(level, BlockPos.containing(to))), "Room to stand at " + to);
+            }
+            player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, player.position().add(0, 100, 0));
+            check(blade.aim(player) == null, "Sky is not a target");
+            player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, player.position().add(out));
+            check(blade.aim(player) == null, "Own bridge is not a target");
+        }
+        check(shores > bridges * 10, "Most of the far shore can be aimed at: " + shores + " of " + bridges * 36);
+        System.out.println("GARDEN SHORES " + shores);
+        var blade = blades.get(0);
+        blade.shatter();
+        check(!blade.isWhole(), "A shattered blade cannot be grabbed");
+        for (int tick = 0; tick < 60; tick++) blade.tick();
+        check(blade.isWhole() && !blade.isRemoved(), "Blade returns to the bridge");
+        ChunkPos chunk = new ChunkPos(blade.blockPosition());
+        start.placeInChunk(level, level.structureManager(), level.getChunkSource().getGenerator(), level.random,
+                new net.minecraft.world.level.levelgen.structure.BoundingBox(chunk.getMinBlockX(), level.getMinBuildHeight(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), level.getMaxBuildHeight(), chunk.getMaxBlockZ()), chunk);
+        check(level.getEntitiesOfClass(type, area).size() == bridges, "Blades are not duplicated");
     }
 
     /** 東西南北の階段が上の段を掘り込んで1ブロックずつ上り、踊り場が両脇の段と同じ高さであること */
@@ -235,6 +286,8 @@ public final class SunkenGardenSmoke {
         int orphans = 0;
         for (var cart : level.getEntitiesOfClass(cartType, area)) {
             BlockPos at = cart.blockPosition().subtract(center);
+            // 庭園の底より下では、廃坑どうしが重なって線路が消えていることがある。
+            if (!start.getBoundingBox().isInside(cart.blockPosition())) continue;
             if (shape.column(at.getX(), at.getZ()).kind() != Kind.OUTSIDE && !level.getBlockState(cart.blockPosition()).is(net.minecraft.tags.BlockTags.RAILS)) orphans++;
         }
         check(orphans == 0, "Mineshaft chest carts left in the garden: " + orphans);
