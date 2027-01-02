@@ -85,8 +85,8 @@ public class BridgeBladeRenderer extends EntityRenderer<BridgeBladeEntity> {
     private List<float[][]> sword;
     /** sword を縦に刻んだもの。歪ませるときだけ使う */
     private List<float[][]> sliced;
-    /** 剣を一回り大きくした、光の膜の面 */
-    private List<List<float[][]>> auras;
+    /** 剣を一回り大きくした、光の膜の面と、それを縦に刻んだもの */
+    private List<List<float[][]>> auras, slicedAuras;
     /** 隣の箱と接している面。段差からのぞく所が別の色に見えないよう、平たい面と同じ明るさで塗る */
     private Set<float[][]> joints;
 
@@ -108,6 +108,7 @@ public class BridgeBladeRenderer extends EntityRenderer<BridgeBladeEntity> {
 
     @Override
     public void render(BridgeBladeEntity blade, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffer, int light) {
+        if (ShaderPacks.drawingShadows()) return;
         if (!blade.isShattered()) drawMarker(blade, partialTick, pose, buffer);
         float age = blade.shardAge(partialTick);
         // 砕け始めたら、回転と浮き沈みを止める。
@@ -115,56 +116,63 @@ public class BridgeBladeRenderer extends EntityRenderer<BridgeBladeEntity> {
         float crack = blade.crack(partialTick);
         if (crack > 0) BridgeBladeRift.add(blade, crack, hover, pose.last());
         float appearance = blade.isShattered() ? 0 : blade.appearance(partialTick);
-        if (age < 0 && appearance <= 0) return;
+        float gather = age / BridgeBladeEntity.GATHER_TIME;
+        if (age < 0 && appearance <= 0 || gather >= 1) return;
         if (sword == null) bake();
 
-        pose.pushPose();
-        pose.translate(0, hover, 0);
-        Vector3f sideways = BridgeBladeRift.sideways(pose.last().pose().transformDirection(new Vector3f(0, 1, 0)), pose.last().pose().transformPosition(new Vector3f()));
-        pose.mulPose(Axis.YP.rotationDegrees(BridgeBladeEntity.spin(clock)));
+        // 描くのは後なので、今の位置と向きを写しておく。
+        PoseStack placed = new PoseStack();
+        placed.last().pose().set(pose.last().pose());
+        placed.last().normal().set(pose.last().normal());
+        placed.translate(0, hover, 0);
+        Vector3f sideways = BridgeBladeRift.sideways(placed.last().pose().transformDirection(new Vector3f(0, 1, 0)), placed.last().pose().transformPosition(new Vector3f()));
+        placed.mulPose(Axis.YP.rotationDegrees(BridgeBladeEntity.spin(clock)));
         // 切先を下に向けて浮かべる。
-        pose.mulPose(Axis.XP.rotationDegrees(180));
-        float gather = age / BridgeBladeEntity.GATHER_TIME;
-        if (gather < 1) {
-            float pull = age >= 0 ? gather : 1 - appearance;
-            Form form = pull <= 0 ? Form.WHOLE : new Form(pull, pose.last().normal().transpose(new Matrix3f()).transform(sideways), blade.getId());
-            float alpha = age >= 0 ? ALPHA : Math.min(1, appearance * 6) * ALPHA;
-            List<float[][]> faces = form == Form.WHOLE ? sword : sliced;
-            pose.pushPose();
-            // 先に奥行きだけを描き、箱のつなぎ目や裏側の面が透けて重ならないようにする。
-            VertexConsumer depth = buffer.getBuffer(DepthOnly.TYPE);
-            for (float[][] face : faces) draw(bend(face, form), null, pose.last(), depth, 1);
-            // entityTranslucentCull は描くのが後回しにされ、光の膜の奥行きに隠れてしまう。
-            VertexConsumer vertices = buffer.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS));
-            // こちらを向いている側の、平たい面の向き。
-            Vector3f side = new Vector3f(pose.last().normal().transform(new Vector3f(1, 0, 0)).z >= 0 ? 1 : -1, 0, 0);
-            for (float[][] face : faces) draw(bend(face, form), joints.contains(face) ? side : null, pose.last(), vertices, alpha);
-            drawGlint(faces, form, pose.last(), buffer);
-            drawAura(form, alpha / ALPHA, pose.last(), buffer);
-            pose.popPose();
-        }
-        pose.popPose();
+        placed.mulPose(Axis.XP.rotationDegrees(180));
+        float pull = age >= 0 ? gather : 1 - appearance;
+        Form form = pull <= 0 ? Form.WHOLE : new Form(pull, placed.last().normal().transpose(new Matrix3f()).transform(sideways), blade.getId());
+        float strength = age >= 0 ? 1 : Math.min(1, appearance * 6);
+        BridgeBladePass.add(blade.getId(), direct -> drawBlade(form, strength, placed.last(), direct));
     }
 
-    /** 膜どうしが重なった所だけ濃くならないよう、膜ごとに奥行きを描いてから、いちばん手前の面だけを光らせる */
-    private void drawAura(Form form, float strength, PoseStack.Pose pose, MultiBufferSource buffer) {
-        for (int i = 0; i < auras.size(); i++) {
-            VertexConsumer depth = buffer.getBuffer(DepthOnly.TYPE);
-            for (float[][] face : auras.get(i)) draw(bend(face, form), null, pose, depth, 1);
+    /** 描く順番に意味があるので、buffer は頼んだ順に描くものでなければならない */
+    private void drawBlade(Form form, float strength, PoseStack.Pose pose, MultiBufferSource buffer) {
+        List<float[][]> faces = form == Form.WHOLE ? sword : sliced, bent = bend(faces, form);
+        // 先に奥行きだけを描き、箱のつなぎ目や裏側の面が透けて重ならないようにする。
+        drawDepth(bent, pose, buffer);
+        // entityTranslucentCull は描くのが後回しにされ、光の膜の奥行きに隠れてしまう。
+        VertexConsumer vertices = buffer.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS));
+        // こちらを向いている側の、平たい面の向き。
+        Vector3f side = new Vector3f(pose.normal().transform(new Vector3f(1, 0, 0)).z >= 0 ? 1 : -1, 0, 0);
+        for (int i = 0; i < faces.size(); i++) draw(bent.get(i), joints.contains(faces.get(i)) ? side : normal(bent.get(i)), pose, vertices, ALPHA * strength);
+        drawGlint(faces, bent, pose, buffer);
+
+        // 膜どうしが重なった所だけ濃くならないよう、膜ごとに奥行きを描いてから、いちばん手前の面だけを光らせる。
+        for (int i = 0; i < AURA_SIZE.length; i++) {
+            List<float[][]> aura = (form == Form.WHOLE ? auras : slicedAuras).get(i), bentAura = bend(aura, form);
+            drawDepth(bentAura, pose, buffer);
             VertexConsumer haze = buffer.getBuffer(BridgeBladeAura.HAZE);
-            for (float[][] face : auras.get(i)) for (float[] vertex : bend(face, form)) {
+            for (float[][] face : bentAura) for (float[] vertex : face) {
                 haze.vertex(pose.pose(), vertex[0], vertex[1], vertex[2]).color(0.42F, 0.28F, 1, AURA_ALPHA[i] * strength).endVertex();
             }
-            drawGlint(auras.get(i), form, pose, buffer);
+            drawGlint(aura, bentAura, pose, buffer);
         }
     }
 
-    private static void drawGlint(List<float[][]> faces, Form form, PoseStack.Pose pose, MultiBufferSource buffer) {
+    private static void drawDepth(List<float[][]> bent, PoseStack.Pose pose, MultiBufferSource buffer) {
+        VertexConsumer depth = buffer.getBuffer(DepthOnly.TYPE);
+        // 色は付かないので、面の向きは何でもよい。
+        Vector3f any = new Vector3f(0, 1, 0);
+        for (float[][] face : bent) draw(face, any, pose, depth, 1);
+    }
+
+    /** 模様は歪む前の形に合わせて貼る */
+    private static void drawGlint(List<float[][]> faces, List<float[][]> bent, PoseStack.Pose pose, MultiBufferSource buffer) {
         VertexConsumer glint = buffer.getBuffer(BridgeBladeAura.GLINT);
-        for (float[][] face : faces) {
-            float[][] bent = bend(face, form);
+        for (int f = 0; f < faces.size(); f++) {
+            float[][] face = faces.get(f), at = bent.get(f);
             for (int i = 0; i < face.length; i++) {
-                glint.vertex(pose.pose(), bent[i][0], bent[i][1], bent[i][2])
+                glint.vertex(pose.pose(), at[i][0], at[i][1], at[i][2])
                         .uv((face[i][0] + face[i][2]) * GLINT_SCALE, face[i][1] * GLINT_SCALE).endVertex();
             }
         }
@@ -176,19 +184,21 @@ public class BridgeBladeRenderer extends EntityRenderer<BridgeBladeEntity> {
         return new Vec3(at.x, -at.y, -at.z);
     }
 
-    private static float[][] bend(float[][] face, Form form) {
-        if (form == Form.WHOLE) return face;
-        float[][] bent = new float[face.length][];
-        for (int i = 0; i < face.length; i++) {
-            Vector3f at = form.bend(face[i][0], face[i][1], face[i][2]);
-            bent[i] = new float[] { at.x, at.y, at.z, face[i][3], face[i][4] };
+    private static List<float[][]> bend(List<float[][]> faces, Form form) {
+        if (form == Form.WHOLE) return faces;
+        List<float[][]> all = new ArrayList<>(faces.size());
+        for (float[][] face : faces) {
+            float[][] bent = new float[face.length][];
+            for (int i = 0; i < face.length; i++) {
+                Vector3f at = form.bend(face[i][0], face[i][1], face[i][2]);
+                bent[i] = new float[] { at.x, at.y, at.z, face[i][3], face[i][4] };
+            }
+            all.add(bent);
         }
-        return bent;
+        return all;
     }
 
-    /** normal が null なら、面の向きから求める */
     private static void draw(float[][] face, Vector3f normal, PoseStack.Pose pose, VertexConsumer vertices, float alpha) {
-        if (normal == null) normal = normal(face);
         Matrix4f matrix = pose.pose();
         Matrix3f normals = pose.normal();
         for (float[] vertex : face) {
@@ -269,7 +279,12 @@ public class BridgeBladeRenderer extends EntityRenderer<BridgeBladeEntity> {
         joints = joints(sword);
         sliced = slice(sword, joints);
         auras = new ArrayList<>();
-        for (float size : AURA_SIZE) auras.add(slice(inflate(sword, size), joints));
+        slicedAuras = new ArrayList<>();
+        for (float size : AURA_SIZE) {
+            List<float[][]> aura = inflate(sword, size);
+            auras.add(aura);
+            slicedAuras.add(slice(aura, joints));
+        }
     }
 
     private static Set<float[][]> joints(List<float[][]> sword) {
