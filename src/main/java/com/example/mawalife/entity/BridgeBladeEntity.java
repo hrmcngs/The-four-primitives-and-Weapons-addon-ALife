@@ -18,6 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -37,17 +38,23 @@ public class BridgeBladeEntity extends Entity {
 
     /** 砕けた剣が元に戻るまで ( tick ) */
     private static final int RESTORE = 40;
-    /** 人がこの距離まで近づくと現れる */
-    private static final double APPEAR = 14;
-    /** 現れきるまで ( tick ) */
-    private static final int APPEAR_TIME = 12;
-    /** 剣が歪み、砕けるまで ( tick ) */
-    public static final int GATHER_TIME = 5;
+    /** 人がこの距離まで近づくと現れ、離れると消える。遠いと、着く前に現れ終わって見逃す */
+    private static final double APPEAR = 6;
+    /** 空間が割れ始めてから、剣が現れきるまで ( tick )。離れたときは逆にたどる */
+    private static final int APPEAR_TIME = 18;
+    /** 空間が中央から割れて広がるまでと、閉じるまで ( tick )。剣は割れきってから出てくる */
+    private static final int CRACK_TIME = 5, CLOSE_TIME = 7;
+    /** 剣が中央へ吸い込まれ、砕けるまで ( tick ) */
+    public static final int GATHER_TIME = 10;
+    /** 剣の中心からこの距離に立つ人は、剣の中にいるとみなす。OUTSIDE まで出ると剣が元に戻る */
+    private static final double INSIDE = 0.25, OUTSIDE = 1;
+    /** 鍔などが体に重なったとき、1 tick ごとに横へ押し出す速さ */
+    private static final double SHOVE = 0.08;
     private static final byte SHATTER_EVENT = 3;
     /** 剣を掴める距離。この中に入ると、別の剣にマーカーが出る */
     public static final double REACH = 6;
-    /** 別の剣に狙いが合ったとみなす角度の余弦（約4度） */
-    public static final double AIM = Math.cos(Math.toRadians(4));
+    /** 別の剣に狙いが合ったとみなす角度の余弦（約8度）。狭いと、剣を狙ったつもりでもそばの岸へ飛んでしまう */
+    public static final double AIM = Math.cos(Math.toRadians(8));
     public static final double AIM_RANGE = 150;
     /** これより近い岸へは移動しない。足元の橋や、すぐ横の縁を狙いに含めないため */
     private static final double MIN_DISTANCE = 32;
@@ -56,12 +63,14 @@ public class BridgeBladeEntity extends Entity {
             SynchedEntityData.defineId(BridgeBladeEntity.class, EntityDataSerializers.BOOLEAN);
 
     private int restoreTicks;
+    /** 移動してきた人が中に立っている。その間は姿を消し、体もカーソルも当たらない */
+    private boolean occupied;
     /** クライアントだけで使う、現れ具合と、砕け始めてからの時間。負なら歪んでいない */
     private int appear, appearBefore;
     private int shardAge = -1;
     /** 庭園の中心。y は地表 */
     private BlockPos center;
-    /** 別の橋の剣の足元と、そこへ移動したとき足を置くマス。同じ順に並ぶ */
+    /** 別の橋の剣の足元と、剣の所に立てないとき代わりに足を置くマス。同じ順に並ぶ */
     private BlockPos[] blades = {};
     private BlockPos[] landings = {};
 
@@ -100,10 +109,23 @@ public class BridgeBladeEntity extends Entity {
 
     /** 0で見えず、1で現れきっている */
     public float appearance(float partialTick) {
-        return (appearBefore + (appear - appearBefore) * partialTick) / APPEAR_TIME;
+        return Mth.clamp((Mth.lerp(partialTick, appearBefore, appear) - CRACK_TIME) / (APPEAR_TIME - CRACK_TIME), 0, 1);
     }
 
-    /** 砕け始めてからの時間 ( tick )。GATHER_TIME で粒になって散る。歪んでいる間でなければ負 */
+    /** 剣のまわりの空間の割れ具合。0で割れておらず、1で割れきっている */
+    public float crack(float partialTick) {
+        float opening, closing;
+        if (shardAge >= 0) {
+            opening = shardAge + partialTick;
+            closing = GATHER_TIME + CLOSE_TIME - opening;
+        } else {
+            opening = isShattered() ? 0 : Mth.lerp(partialTick, appearBefore, appear);
+            closing = APPEAR_TIME - opening;
+        }
+        return Mth.clamp(Math.min(opening / CRACK_TIME, closing / CLOSE_TIME), 0, 1);
+    }
+
+    /** 砕け始めてからの時間 ( tick )。GATHER_TIME で粒になって散り、そのあと空間の割れが閉じるまで続く。砕けていなければ負 */
     public float shardAge(float partialTick) {
         return shardAge < 0 ? -1 : shardAge + partialTick;
     }
@@ -121,6 +143,9 @@ public class BridgeBladeEntity extends Entity {
     public void tick() {
         super.tick();
         for (BridgeBladePart part : parts) part.follow(clock(0));
+        // 歩いて近づいても剣にぶつかって INSIDE までは入れないので、中にいるのは移動してきた人だけ。
+        occupied = isAnyoneWithin(occupied ? OUTSIDE : INSIDE);
+        shoveOverlapping();
         if (!level().isClientSide) {
             if (!isShattered()) return;
             restoreTicks--;
@@ -128,18 +153,56 @@ public class BridgeBladeEntity extends Entity {
             if (restoreTicks <= 0) entityData.set(DATA_SHATTERED, false);
             return;
         }
-        if (shardAge >= 0 && ++shardAge >= GATHER_TIME) {
-            shardAge = -1;
-            BridgeBladeParticles.burst(this);
+        if (shardAge >= 0) {
+            shardAge++;
+            if (shardAge == GATHER_TIME) BridgeBladeParticles.burst(this);
+            if (shardAge >= GATHER_TIME + CLOSE_TIME) shardAge = -1;
         }
         if (isShattered()) appear = 0;
         appearBefore = appear;
         if (isShattered()) return;
-        boolean near = level().getNearestPlayer(this, APPEAR) != null;
+        boolean near = !occupied && level().getNearestPlayer(this, APPEAR) != null;
         appear = Math.max(0, Math.min(APPEAR_TIME, appear + (near ? 1 : -1)));
     }
 
-    /** 砕けていない間は、掴むことができ、体がぶつかる */
+    /**
+     * 剣は回って上下するので、立っている人の頭に鍔が重なることがある。ぶつかるままだと、立つ隙間がないとみなされて
+     * しゃがまされる。重なった区画は当たらなくし、剣の中心から外へ押し出す。
+     */
+    private void shoveOverlapping() {
+        for (BridgeBladePart part : parts) part.setOverlapped(false);
+        if (!isSolid()) return;
+        for (Player player : level().players()) {
+            if (player.isSpectator() || !player.isAlive() || player.isPassenger() || distanceToSqr(player) > 9) continue;
+            // しゃがんでいる人が立ち上がるときも引っかからないよう、いつも立った高さで調べる。
+            AABB body = player.getDimensions(Pose.STANDING).makeBoundingBox(player.position());
+            boolean overlapped = false;
+            for (BridgeBladePart part : parts) {
+                if (!part.getBoundingBox().intersects(body)) continue;
+                part.setOverlapped(true);
+                overlapped = true;
+            }
+            // 動かすのは、その人自身の画面。サーバーは位置を受け取るだけ。
+            if (!overlapped || !level().isClientSide || !player.isLocalPlayer()) continue;
+            Vec3 away = new Vec3(player.getX() - getX(), 0, player.getZ() - getZ()).normalize().scale(SHOVE);
+            player.setDeltaMovement(player.getDeltaMovement().add(away));
+        }
+    }
+
+    private boolean isAnyoneWithin(double distance) {
+        for (Player player : level().players()) {
+            if (!player.isSpectator() && player.isAlive() && Math.abs(player.getY() - getY()) < 2.5
+                    && Mth.square(player.getX() - getX()) + Mth.square(player.getZ() - getZ()) < distance * distance) return true;
+        }
+        return false;
+    }
+
+    /** 体がぶつかり、カーソルが当たるか */
+    public boolean isSolid() {
+        return isWhole() && !occupied;
+    }
+
+    /** 砕けていない間は、掴むことができる */
     public boolean isWhole() {
         return !isRemoved() && !isShattered();
     }
@@ -188,7 +251,7 @@ public class BridgeBladeEntity extends Entity {
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        return getBoundingBox().inflate(1);
+        return getBoundingBox().inflate(1.5);
     }
 
     /** 向こう岸からもマーカーが見えるよう、遠くまで描く */
@@ -210,7 +273,7 @@ public class BridgeBladeEntity extends Entity {
         HitResult block = player.level().clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
         double nearest = eye.distanceToSqr(block.getLocation());
         BridgeBladeEntity found = null;
-        for (BridgeBladeEntity blade : player.level().getEntitiesOfClass(BridgeBladeEntity.class, player.getBoundingBox().inflate(REACH + 1), BridgeBladeEntity::isWhole)) {
+        for (BridgeBladeEntity blade : player.level().getEntitiesOfClass(BridgeBladeEntity.class, player.getBoundingBox().inflate(REACH + 1), BridgeBladeEntity::isSolid)) {
             for (BridgeBladePart part : blade.parts) {
                 Vec3 hit = part.getBoundingBox().clip(eye, end).orElse(null);
                 if (hit == null || eye.distanceToSqr(hit) >= nearest) continue;
@@ -221,19 +284,22 @@ public class BridgeBladeEntity extends Entity {
         return found;
     }
 
-    /** 狙いの先で足を置く所。別の剣を優先し、なければ向こう岸の縁を探す。どちらでもなければ null */
+    /** 狙いの先で足を置く所。別の剣なら、その剣の真ん中に立つ。別の剣を優先し、なければ向こう岸の縁を探す。どちらでもなければ null */
     public Vec3 aim(Player player) {
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
         double best = AIM;
-        BlockPos landing = null;
+        int aimed = -1;
         for (int i = 0; i < blades.length; i++) {
             double match = match(eye, look, Vec3.atBottomCenterOf(blades[i]));
             if (match <= best) continue;
             best = match;
-            landing = landings[i];
+            aimed = i;
         }
-        if (landing != null) return findStanding(player, landing, 2, -2);
+        if (aimed >= 0) {
+            Vec3 inside = findStanding(player, blades[aimed], 2, -2);
+            return inside != null ? inside : findStanding(player, landings[aimed], 2, -2);
+        }
         return aimShore(player, eye, look);
     }
 
@@ -242,7 +308,7 @@ public class BridgeBladeEntity extends Entity {
         return feet.add(0, 1.3, 0).subtract(eye).normalize().dot(look);
     }
 
-    /** 視線が当たった向こう岸の、いちばん近い縁の上 */
+    /** 視線が当たった向こう岸の所。穴の壁に当たったときや、そこに立てないときは、いちばん近い縁の上 */
     private Vec3 aimShore(Player player, Vec3 eye, Vec3 look) {
         if (center == null) return null;
         BlockHitResult hit = level().clip(new ClipContext(eye, eye.add(look.scale(AIM_RANGE)),
@@ -254,11 +320,19 @@ public class BridgeBladeEntity extends Entity {
         // 縁の少し下の絶壁から、縁の奥の列柱までを「向こう岸」とみなす。
         if (distance < SunkenGardenShape.RADIUS - 4 || distance > SunkenGardenShape.RADIUS + 20
                 || hit.getLocation().y < center.getY() - 14) return null;
+        if (distance > SunkenGardenShape.RADIUS + 1) {
+            BlockPos seen = hit.getBlockPos().relative(hit.getDirection());
+            Vec3 there = isAcross(eye, seen) ? findStanding(player, seen, 1, -4) : null;
+            if (there != null) return there;
+        }
         double rim = SunkenGardenShape.RADIUS + 2.5;
         BlockPos spot = new BlockPos(center.getX() + (int) Math.round(x / distance * rim), center.getY(),
                 center.getZ() + (int) Math.round(z / distance * rim));
-        if (Math.hypot(spot.getX() + 0.5 - eye.x, spot.getZ() + 0.5 - eye.z) < MIN_DISTANCE) return null;
-        return findStanding(player, spot, 9, -6);
+        return isAcross(eye, spot) ? findStanding(player, spot, 9, -6) : null;
+    }
+
+    private static boolean isAcross(Vec3 eye, BlockPos spot) {
+        return Math.hypot(spot.getX() + 0.5 - eye.x, spot.getZ() + 0.5 - eye.z) >= MIN_DISTANCE;
     }
 
     /** spot の上下で、いちばん高い立てる所。塞がれたり壊されたりして立てなければ null */
@@ -269,7 +343,8 @@ public class BridgeBladeEntity extends Entity {
             BlockPos feet = spot.above(offset);
             if (!level().getBlockState(feet.below()).isFaceSturdy(level(), feet.below(), Direction.UP)) continue;
             Vec3 to = Vec3.atBottomCenterOf(feet);
-            if (level().noCollision(player.getDimensions(player.getPose()).makeBoundingBox(to))) return to;
+            // 行き先の剣にはぶつからないので、ブロックだけを見る。
+            if (!level().getBlockCollisions(null, player.getDimensions(player.getPose()).makeBoundingBox(to)).iterator().hasNext()) return to;
         }
         return null;
     }

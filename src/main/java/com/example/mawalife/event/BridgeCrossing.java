@@ -109,8 +109,8 @@ public final class BridgeCrossing {
         // 狙いが合ったことを音で知らせる。
         if (!same) player.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, 1.6F);
         if (!same || hold.ticks % LIGHT_INTERVAL == 0) {
-            // 行き先の頭上に光を立てる。低いと、着いたときに目の前をふさぐ。
-            player.serverLevel().sendParticles(player, ParticleTypes.END_ROD, true, target.x, target.y + 4.5, target.z, 12, 0.3, 0.6, 0.3, 0.01);
+            // 行き先の剣の長さに沿って光らせる。
+            player.serverLevel().sendParticles(player, ParticleTypes.END_ROD, true, target.x, target.y + BridgeBladeEntity.hover(0), target.z, 8, 0.12, 0.5, 0.12, 0.01);
         }
     }
 
@@ -138,11 +138,11 @@ public final class BridgeCrossing {
         // 移動した距離を、歩いて速く動きすぎたものと数えさせない。
         player.connection.resetPosition();
         player.resetFallDistance();
-        // 目の前をふさがないよう、足元から外へ輪を描いて散らす。
+        // 着いた所の剣の真ん中から、外へ輪を描いて散らす。
         for (int i = 0; i < 12; i++) {
             double angle = Math.PI * 2 * i / 12;
-            departure.level.sendParticles(ParticleTypes.END_ROD, to.x + Math.cos(angle) * 1.2, to.y + 0.2, to.z + Math.sin(angle) * 1.2,
-                    0, Math.cos(angle), 0.1, Math.sin(angle), 0.08);
+            departure.level.sendParticles(ParticleTypes.END_ROD, to.x + Math.cos(angle) * 0.5, to.y + BridgeBladeEntity.hover(0), to.z + Math.sin(angle) * 0.5,
+                    0, Math.cos(angle), 0, Math.sin(angle), 0.12);
         }
         playShatter(departure.level, BlockPos.containing(to));
     }

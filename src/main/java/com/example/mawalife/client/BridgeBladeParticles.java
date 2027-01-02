@@ -20,7 +20,7 @@ public final class BridgeBladeParticles {
 
     private BridgeBladeParticles() {}
 
-    /** 歪みきった剣の形から、粒を散らす */
+    /** 剣が吸い込まれた中央の一点から、粒を散らす */
     public static void burst(BridgeBladeEntity blade) {
         if (!(blade.level() instanceof ClientLevel level)) return;
         RandomSource random = level.random;
@@ -33,7 +33,7 @@ public final class BridgeBladeParticles {
             for (int i = 0; i < count; i++) {
                 float x = (random.nextFloat() * 2 - 1) * box[0];
                 Vec3 at = BridgeBladeRenderer.gathered(x, Mth.lerp(random.nextFloat(), box[1], box[2]),
-                        Mth.lerp(random.nextFloat(), box[3], box[4]), blade.tickCount);
+                        Mth.lerp(random.nextFloat(), box[3], box[4]));
                 Minecraft.getInstance().particleEngine.add(new Fragment(level, blade.getX() + at.x * cos + at.z * sin, middle + at.y,
                         blade.getZ() - at.x * sin + at.z * cos, random));
             }

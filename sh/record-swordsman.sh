@@ -55,7 +55,7 @@ printf 'Client automation report: %s\n' "$client_report"
 printf 'Premain-Class: SwordsmanDemoAgent\n' > "$client_report/MANIFEST.MF"
 jar cfm "$client_report/smoke.jar" "$client_report/MANIFEST.MF" -C "$client_report/classes" .
 if ! "${client_gradle[@]}" -Dmaw.demoGameDir="$client_scratch/client" -Dmaw.clientSmokeReport="$client_report" -I "$client_report/test.gradle" \
-    -PdevRunDirectory="$client_scratch/client" runClient --offline -x downloadAssets --console=plain > "$client_report/client.log" 2>&1; then
+    -PdevRunDirectory="$client_scratch/client" runClient -PhiddenWindow --offline -x downloadAssets --console=plain > "$client_report/client.log" 2>&1; then
     tail -90 "$client_report/client.log"
     if [[ -f "$client_report/result.txt" ]]; then cat "$client_report/result.txt"; fi
     exit 1
